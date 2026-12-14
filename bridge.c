@@ -35,6 +35,21 @@ static Matrix matrix(HmdMatrix34_t raw) {
 
 #include "frame_input.h"
 
+// Unity returns a native COM pointer. Accept either a texture or its shader view.
+typedef struct Object Object;
+typedef struct {
+    int (__stdcall *query)(Object*,const void*,Object**);
+    unsigned (__stdcall *retain)(Object*);
+    unsigned (__stdcall *release)(Object*);
+    void *deviceChild[4];
+    void (__stdcall *getResource)(Object*,Object**);
+} Vtable;
+struct Object { Vtable *vt; };
+#include "capture.h"
+#ifdef LP_TEST
+#include "tests/timing.h"
+#endif
+
 API void StartVR(void) {
     if(compositor) return;
     EVRInitError err=0;
@@ -54,6 +69,10 @@ API void StartVR(void) {
     int d3d=GetModuleHandleExA(1,"d3d11.dll",&module);
     int dxgi=GetModuleHandleExA(1,"dxgi.dll",&module);
     LOG("pinned D3D11 %d DXGI %d\n",d3d,dxgi);
+#ifdef LP_TEST
+    recording=remove("timing.once")==0;
+    profile=recording && remove("gpu.once")==0;
+#endif
     initControls();
     compositor->SetTrackingSpace(ETrackingUniverseOrigin_TrackingUniverseSeated);
     unsigned width,height;
@@ -73,7 +92,13 @@ static Pose OVR_GetRenderPose(int index,int eye) {
     if(compositor && frame!=index) {
         frame=index;
         TrackedDevicePose_t p={0};
+#ifdef LP_TEST
+        startSample();
+#endif
         int err=compositor->WaitGetPoses(&p,1,0,0);
+#ifdef LP_TEST
+        if(recording) QueryPerformanceCounter(&samples[row].poses);
+#endif
         valid=!err && p.bPoseIsValid;
         if(valid) {
             tracked++;
@@ -95,17 +120,6 @@ API void ReadEye(int index,int eye,Pose *out,Projection *projection,float nearZ,
 API void Recenter(void) { recenter=1; }
 API int Ready(void) { return compositor!=0; }
 
-// Unity returns a native COM pointer. Accept either a texture or its shader view.
-typedef struct Object Object;
-typedef struct {
-    int (__stdcall *query)(Object*,const void*,Object**);
-    unsigned (__stdcall *retain)(Object*);
-    unsigned (__stdcall *release)(Object*);
-    void *deviceChild[4];
-    void (__stdcall *getResource)(Object*,Object**);
-} Vtable;
-struct Object { Vtable *vt; };
-#include "capture.h"
 static int diagnostic,captureMenu,captureLevel;
 API void CaptureScene(int level) {
     int *state=level?&captureLevel:&captureMenu;
@@ -154,6 +168,9 @@ API void UnityRenderEvent(int event) {
     if(!compositor) return;
     if(event==3) {
         LOG("shutdown pairs %d failed pairs %d tracked %d ms %ld\n",submitted,failed,tracked,clock());
+#ifdef LP_TEST
+        saveSamples();
+#endif
         releaseTextures();
         input=0;
         compositor=0;
@@ -177,6 +194,9 @@ API void UnityRenderEvent(int event) {
         errors[i]=compositor->Submit(i,&t,&b,0);
     }
     compositor->PostPresentHandoff();
+#ifdef LP_TEST
+    endSample();
+#endif
     if(captureMenu==1) captureMenu=2;
     if(captureLevel==1) captureLevel=2;
     submitted++;

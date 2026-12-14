@@ -282,6 +282,9 @@ public sealed partial class FrameVR : MonoBehaviour
     {
         Poll();
         if (!source) return;
+#if LP_TEST
+        Benchmark(0,level ? 2 : scene=="mainmenu" ? 1 : 0,tick);
+#endif
         if (QualitySettings.vSyncCount!=0) QualitySettings.vSyncCount=0;
         if (Application.targetFrameRate!=-1) Application.targetFrameRate=-1;
         var tr=source.transform;
@@ -348,6 +351,9 @@ public sealed partial class FrameVR : MonoBehaviour
         int mask=source.cullingMask & ~Front;
         for(int i=0;i<2;i++)
         {
+#if LP_TEST
+            Benchmark(1+i,0,0);
+#endif
             RenderTexture target=targets[i];
             view.targetTexture=target;
             view.transform.position=anchor+basis*eyes[i].position;
@@ -365,6 +371,9 @@ public sealed partial class FrameVR : MonoBehaviour
             var ptr=target.GetNativeTexturePtr();
             if(ptr!=bound[i] && SetEye(i,ptr,1)!=0) bound[i]=ptr;
         }
+#if LP_TEST
+        Benchmark(3,0,0);
+#endif
     }
 
     void OnApplicationQuit()

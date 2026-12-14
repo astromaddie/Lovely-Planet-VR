@@ -101,3 +101,15 @@ I measured submission timestamps in `lp-vr.log` with the display set to 90 Hz. T
 The sample includes the pause. The last 150 intervals, after resuming, also averaged 89.87 fps. Across startup and the scene changes through pair 1050, SteamVR counted 174 reprojected presents out of 1,252. The short City 1 sample doesn't predict a busy level.
 
 I saw two crashes on exit. The Proton trace showed a worker returning to an address inside D3D11 after Unity had unloaded it. I pinned D3D11 and DXGI until process exit. The following scripted runs shut down cleanly. I also saw an occasional SteamVR present wait warning during the refresh change after the player disconnected.
+
+## Repeating the Frame Timing Run
+
+I use a disposable `--smoke` build with `bench` in `test.once` and an empty `timing.once`. I leave `capture.once` out. I set the refresh rate before each Steam launch with the command above. I copy `timing.csv` and the logs out after the game exits. For pictures I put `capture` in `test.once` and use `capture.once` instead of `timing.once`.
+
+The script points at City, then loads `plato` in Village. I turn left at update 100 to face down the course. I stay at the start and fire every 40 updates with all ten enemies in the scene. I use the same hand and live headset tracking throughout. I measure from update 180 to 480 in each scene. I subtract SteamVR's cumulative counts at those boundaries. I time the intervals between handoffs with QueryPerformanceCounter.
+
+For a separate profile I use `profile` in `test.once` and touch both `timing.once` and `gpu.once`. While the player is starting I run `python3 timing.py --sample "$pid"` in the test folder on the Frame with the Linux PID of LovelyPlanet.exe. It samples thread CPU time from schedstat and saves `threads.csv`. I keep it next to the matching timing CSV. Back on the host I run `python3 tests/timing.py "$OUT/bench" "$OUT/profile"`.
+
+I use direct rendering. The same thread runs Unity's game and render calls. The game column includes input and everything between submissions outside pose wait and VR rendering, including the desktop present. The two eye columns time Unity's camera calls on that thread. DXVK's workers run in parallel. I can't separate Proton translation inside the main thread from the game itself.
+
+I bracket the eyes with D3D11 timestamps every tenth pair and read them at least five frames later without flushing. I skip disjoint or incomplete samples. These are elapsed GPU timeline spans. The first eye in particular can include idle time while the CPU feeds the queue. I don't add them to the thread times.

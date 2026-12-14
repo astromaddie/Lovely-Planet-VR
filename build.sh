@@ -18,9 +18,15 @@ imports() {
     printf '%s\n' "$@" >> "$name.def"
     llvm-dlltool -k -m i386 -d "$name.def" -l "$name.lib"
 }
-imports kernel32 GetModuleHandleExA@12
+flags=
+if [ "${2:-}" = --smoke ]; then
+    flags=-DLP_TEST
+    imports kernel32 GetModuleHandleExA@12 QueryPerformanceCounter@4 QueryPerformanceFrequency@4 GetSystemTimeAsFileTime@4
+else
+    imports kernel32 GetModuleHandleExA@12
+fi
 imports openvr_api VR_InitInternal VR_GetGenericInterface VR_ShutdownInternal
 imports msvcrt _fullpath clock memset memcpy sqrt fopen fclose fprintf fwrite remove strcmp _fltused
-clang -target i686-pc-windows-msvc -ffreestanding -fno-stack-protector -std=c11 -I. -O2 -Wall -Werror -c "$src/bridge.c" -o bridge.obj
+clang $flags -target i686-pc-windows-msvc -ffreestanding -fno-stack-protector -std=c11 -I. -O2 -Wall -Werror -c "$src/bridge.c" -o bridge.obj
 lld-link /timestamp:0 /dll /noentry /nodefaultlib /machine:x86 /out:LPBridge.dll \
     bridge.obj kernel32.lib msvcrt.lib openvr_api.lib

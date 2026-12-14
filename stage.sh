@@ -15,7 +15,7 @@ if test -e "$dest"; then echo "Destination already exists" >&2; exit 1; fi
 echo "8d0ca050c386abc7ba4746de49c1ecd3062f268a2c4d9b1d803b2d88200b1b3b  $d/Assembly-UnityScript.dll" | sha256sum -c -
 work=$(mktemp -d)
 trap 'test -d "$work" && rm -r "$work"' EXIT
-sh "$src/build.sh" "$work"
+sh "$src/build.sh" "$work" "${3:-}"
 mcs -r:"$CECIL" -out:"$work/Patch.exe" "$src/Patch.cs"
 if [ "${3:-}" = --smoke ]; then
     set -- -define:LP_TEST "$src/tests/Smoke.cs"

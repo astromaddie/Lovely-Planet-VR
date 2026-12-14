@@ -2,6 +2,7 @@
 // test.once enables a short input sequence in a fresh GOG profile.
 using System.IO;
 using UnityEngine;
+using System.Runtime.InteropServices;
 
 public sealed partial class FrameVR
 {
@@ -85,6 +86,37 @@ public sealed partial class FrameVR
         if(age>=1250) Application.Quit();
     }
 
+    [DllImport(Lib, CallingConvention=C)] static extern void Benchmark(int stage,int scene,int update);
+
+    static void TimingInput()
+    {
+        if(scene=="mainmenu" && instance.menu)
+        {
+            if(tick==20) instance.menu.switchToMenu("world",0);
+            var list=instance.Islands();
+            if(list) PointAt(list.getItemPosition(0));
+            if(tick==510)
+            {
+                GameManagerScript.currentWorld="village";
+                GameManagerScript.loadLevel("plato");
+            }
+        }
+        if(level)
+        {
+            tracking=true;
+            hand=new Vector3(.24f,-.24f,.36f);
+            direction=Quaternion.Euler(3,12,0)*Vector3.forward;
+            up=Vector3.up;
+            if(tick==100) turn=-1;
+            if(tick==85 || tick%40==0) buttons=Fire;
+            if(tick%120==60)
+                Debug.Log("Benchmark "+scene+" "+tick+" "+LevelManagerScript.gameState
+                    +" enemies="+LevelManagerScript.numEnemies+" position="+player.position+" yaw="+player.eulerAngles.y);
+            if(tick==510) Application.Quit();
+        }
+        if(age>1500) Application.Quit();
+    }
+
     static void TestInput()
     {
         if(age++==0 && File.Exists("test.once"))
@@ -97,6 +129,7 @@ public sealed partial class FrameVR
         buttons=0;
         x=y=turn=0;
         if(scene=="introscene" && tick==60) buttons=Select;
+        if(mode=="bench" || mode=="profile" || mode=="capture") { TimingInput(); return; }
         if(mode=="pointer") { PointerInput(); return; }
         if(scene=="mainmenu")
         {
