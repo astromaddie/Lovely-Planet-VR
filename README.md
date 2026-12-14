@@ -6,6 +6,8 @@ The blue arms stretch from your shoulders to the yellow hands on the gun. You ca
 
 The timer and level number follow your view. I kept the game's movement speed and left the edges of the picture clear.
 
+This repo has no game files. You need your own GOG copy, and the script builds a patched copy beside it.
+
 ## Make the VR Copy
 
 You'll need the GOG game and a Linux shell. I use Ubuntu 24.04 in WSL. From the repo, pick a new output folder outside the game.
@@ -84,3 +86,9 @@ At 120 Hz SteamVR reprojected 37 of 4,505 presents (0.82%) across five moving ru
 The worst sample was 13 out of 302 in `hetro`. At 90 Hz I saw zero reprojections across 1,500 presents including the menu and stationary Village 18.
 
 See [the Frame notes](docs/STEAM_FRAME.md) for the build commands and eye checks. [How it works](docs/VR_ARCHITECTURE.md) covers the Unity hooks.
+
+## Credits and Licence
+
+Lovely Planet is by QuickTequila and tinyBuild. This mod isn't affiliated with them. I build against Valve's OpenVR headers, which the build downloads, and Mono.Cecil for patching.
+
+My code is under the [MIT licence](LICENSE).

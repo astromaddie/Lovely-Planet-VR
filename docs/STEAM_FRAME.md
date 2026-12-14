@@ -13,7 +13,8 @@ sudo apt install clang llvm lld gcc gcc-mingw-w64-i686 mono-devel curl python3
 mkdir -p "$OUT/tmp"
 export TMPDIR="$OUT/tmp"
 sh stage.sh "$GOG" "$OUT/LovelyPlanetVR"
-rsync -a "$OUT/LovelyPlanetVR/" frame:Games/LovelyPlanetVR/
+# FRAME is the Frame's SSH address, like steamos@ followed by its address on your network
+rsync -a "$OUT/LovelyPlanetVR/" "$FRAME":Games/LovelyPlanetVR/
 ```
 
 The patcher expects this SHA-256 for `LovelyPlanet_Data/Managed/Assembly-UnityScript.dll`.
@@ -36,7 +37,7 @@ app=steam.app.3368253544
 ## Host Checks
 
 ```sh
-ssh frame 'cat /opt/steamvr/drivers/frame_controller/resources/input/frame_controller_profile.json' > "$OUT/profile.json"
+ssh "$FRAME" 'cat /opt/steamvr/drivers/frame_controller/resources/input/frame_controller_profile.json' > "$OUT/profile.json"
 python3 tests/bindings.py "$OUT/LovelyPlanetVR" "$OUT/profile.json"
 sh build.sh "$OUT/native"
 clang -Wall -Werror test_pose.c -lm -o "$OUT/test_pose"
