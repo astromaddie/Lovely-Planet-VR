@@ -41,5 +41,6 @@ if test -f "$work/LPStereo.dll"; then
 fi
 cp "$work/FrameVR.dll" "$dest/LovelyPlanet_Data/Managed/"
 cp "$work/patched.dll" "$dest/LovelyPlanet_Data/Managed/Assembly-UnityScript.dll"
+python3 "$src/preload.py" "$dest/LovelyPlanet_Data"
 python3 "$src/bindings.py" "$dest"
 cat "$src/LaunchOptions.txt"
