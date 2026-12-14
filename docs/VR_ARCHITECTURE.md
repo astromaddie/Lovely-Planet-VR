@@ -45,7 +45,19 @@ I batch the fixed scenery around the islands. In a level I only batch meshes und
 
 I replace the game's button queries and feed the left stick to the original motor where it takes the movement vector. Headset yaw and snap turn set the direction. Each flick turns 45°. The stick has to come back through neutral before another turn. Pausing stops game time and audio. I skip the motor while time is stopped because it divides displacement by the frame interval.
 
-`Gun.pullTrigger` reads its transform once for the spawn and again for the velocity. I set the transform before the first read. The game still picks a pooled bullet and assigns its velocity. I log the first shot after that assignment. The [device results](STEAM_FRAME.md#frame-checks-on-2026-12-14) include the distance and direction checks.
+## Keeping the Gun Clear
+
+The scaled tip was only 0.405 units from the tracked hand. With the hand close to the body, the shot could start inside the player.
+
+The game checks the `bullet` tag in `CharacterMotor.OnControllerColliderHit` and `FPSInputController.OnCollisionEnter`. Both call `LevelManagerScript.restartAfterFailure(codBullet)`. If `attemptRefund` recognises my shot, I get `ACH_HARAKIRI` too. `Bullet.OnCollisionEnter` handles the impact and returns the bullet to the pool.
+
+I measured a height of 2 and a radius of 0.4 on the player controller on layer 14. It collides with bullets on layer 9. After `Gun.pullTrigger` scales the pooled bullet, its box has half extents of (0.2398, 0.2277, 0.141).
+
+The 2.25 offset starts at the animated gun, so the actual gap changes as I run. I used the full offset for the limit. That gives me 2.25 − 0.4 − 0.141 = 1.709 units along the shot. At camera height the bottom of the box would be 0.0794 units above the centre of the top cap. That puts the nearest corner of its side profile about 1.7105 units from the capsule. I rounded up to 1.711.
+
+In `SetGun` I project the capsule's centre line onto the aim direction. I leave that gap between the far side of the capsule and the back of the box. I move the whole gun along the same line I aimed down. I ease across the limit over 8 cm and round off the change between the two ends of the capsule as I aim through horizontal.
+
+I use the same pose for both eyes and before `Gun.pullTrigger` reads the transform. The game still sets the velocity and handles every hit, including [catching my own shot in a fall](STEAM_FRAME.md#shot-clearance).
 
 ## Menu Pointing
 

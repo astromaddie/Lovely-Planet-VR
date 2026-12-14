@@ -51,6 +51,29 @@ The controls test checks a held 45° turn and the neutral threshold. It also che
 
 I checked all four edges of each frustum and both depth limits. The pose test covers 361 yaw angles including the half turns. The input test calls the production poll with simulated actions and checks the seated aim transform, wrist roll, loss of tracking and rearming after focus changes.
 
+## Shot Clearance
+
+I ran City 1 (`jumping`) on the PC with the GOG executable and game scripts unchanged. I used a copy with a Unity input adapter for W and mouse clicks. I jumped at 0.70 s and held Jump for 0.15 s. I fired once while accelerating, then every 0.12 s from 0.20 to 2.00 s. The player reached 12 units/s horizontally. The shots travelled at 30. None of the 17 hit me.
+
+I measured 2.25 units from the gun to the shot. At full speed the gap between the box and the capsule varied from 1.424 to 1.652 as the gun moved. I kept [the full offset for the VR limit](VR_ARCHITECTURE.md#keeping-the-gun-clear).
+
+On the Frame I put the simulated hand at (0.10, −0.68, −0.14) relative to the camera anchor. In `de6776d` the shot overlapped the player by 0.276 units along the aim line. The first hit took 5.7 ms. All 16 shots killed me.
+
+I repeated the 16 full-speed shots with the new limit at 120 Hz. I kept the headset tracking live and adjusted the stick for head yaw to follow the same path each time. Each run included a shot on the downhill part of the path and 11 in the air. I got no self-hits in 96 shots. Each spawn matched the rendered tip within 0.00001 units.
+
+| Pose | Hand relative to camera anchor (m) | Smallest gap along aim (m) |
+| --- | --- | ---: |
+| Inside | (0.10, −0.68, −0.14) | 1.721 |
+| Hip | (0.24, −0.83, 0.09) | 1.721 |
+| Chest | (0.12, −0.32, 0.12) | 1.721 |
+| Arm extended | (0.23, −0.24, 0.72) | 1.721 |
+| 9° down | (0.16, −0.39, 0.21) | 1.711 |
+| 22° right | (0.20, −0.36, 0.17) | 1.721 |
+
+I moved the hand out and back across the limit in 5 mm steps over 150 frames. The gun moved at most 5 mm per frame. At matching hand positions the two passes agreed within 0.001 mm. I also compared the menu and City 1 with the separate cameras in the same update. All four eye images lined up at zero pixel shift.
+
+In `shooting` I fired once at the nearest DudeGuy. Its collider switched off and it shrank to zero. In `spiraldrop2` I jumped off the left edge and fired down as I passed 25 units/s on the way down. I caught my own shot after 0.310 s in the flat copy and 0.522 s on the Frame. I aimed 67.5° down on the PC and about 70° down in VR. On the Frame I logged the same bullet ID at spawn and at the controller hit. The game reset with `codBullet`.
+
 ## Capture a Pair
 
 I put an empty `capture.once` beside the executable before launch. The bridge consumes it on the first pair. I wait at the main menu for 180 updates. The menu files are `menu-left.ppm` and `menu-right.ppm`. After 120 updates in play I get `left.ppm` and `right.ppm`. I copy those files off the Frame along with `lp-vr.log` and `lp-unity.log`. The PPM readback samples the exact texture bounds submitted to SteamVR. It stalls rendering, so I exclude it from timing.
