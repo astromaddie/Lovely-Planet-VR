@@ -3,6 +3,7 @@
 #include "openvr_capi.h"
 #define API __declspec(dllexport)
 #define IMPORT __declspec(dllimport)
+IMPORT int __stdcall GetModuleHandleExA(unsigned,const char*,void**);
 IMPORT double sqrt(double);
 IMPORT int strcmp(const char*,const char*);
 IMPORT void *fopen(const char*,const char*);
@@ -47,6 +48,12 @@ API void StartVR(void) {
         VR_ShutdownInternal();
         return;
     }
+    // Unity unloads D3D11 while a DXVK worker can still be returning
+    // through it. Keep the loaded modules until the process exits.
+    void *module;
+    int d3d=GetModuleHandleExA(1,"d3d11.dll",&module);
+    int dxgi=GetModuleHandleExA(1,"dxgi.dll",&module);
+    LOG("pinned D3D11 %d DXGI %d\n",d3d,dxgi);
     initControls();
     compositor->SetTrackingSpace(ETrackingUniverseOrigin_TrackingUniverseSeated);
     unsigned width,height;

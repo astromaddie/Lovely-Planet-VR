@@ -16,15 +16,11 @@ imports() {
     shift
     printf 'LIBRARY %s.dll\nEXPORTS\n' "$name" > "$name.def"
     printf '%s\n' "$@" >> "$name.def"
-    # Older lld-link releases don't support /def in library mode.
-    if command -v llvm-dlltool >/dev/null 2>&1; then
-        llvm-dlltool -m i386 -d "$name.def" -l "$name.lib"
-    else
-        lld-link /lib /machine:x86 /def:"$name.def" /out:"$name.lib"
-    fi
+    llvm-dlltool -k -m i386 -d "$name.def" -l "$name.lib"
 }
+imports kernel32 GetModuleHandleExA@12
 imports openvr_api VR_InitInternal VR_GetGenericInterface VR_ShutdownInternal
 imports msvcrt _fullpath clock memset memcpy sqrt fopen fclose fprintf fwrite remove strcmp _fltused
 clang -target i686-pc-windows-msvc -ffreestanding -fno-stack-protector -std=c11 -I. -O2 -Wall -Werror -c "$src/bridge.c" -o bridge.obj
 lld-link /dll /noentry /nodefaultlib /machine:x86 /out:LPBridge.dll \
-    bridge.obj msvcrt.lib openvr_api.lib
+    bridge.obj kernel32.lib msvcrt.lib openvr_api.lib
