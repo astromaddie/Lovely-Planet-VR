@@ -51,6 +51,34 @@ The controls test checks a held 45° turn and the neutral threshold. It also che
 
 I checked all four edges of each frustum and both depth limits. The pose test covers 361 yaw angles including the half turns. The input test calls the production poll with simulated actions and checks the seated aim transform, wrist roll, loss of tracking and rearming after focus changes.
 
+## Arm Checks
+
+I used the smoke build with `sweep` in `test.once`. In City 1 I moved the hand from 69 cm right of centre to 69 cm left and back again. I turned 45° on update 160 and recentred on 280. I looked for `Arm sweep finished at 340` in `lp-unity.log` with no `Arm sweep failed` lines. The check reads the mesh back after each stretch.
+
+I also checked every arm vertex on the Frame in a test copy of `05b9e81`. I used live head tracking and a simulated hand. The distances below are relative to the head with yaw applied. I measured each length in a straight line from shoulder to hand.
+
+| Reach | Updates | Left length (m) | Right length (m) | Largest vertex step (mm) |
+| --- | ---: | ---: | ---: | ---: |
+| Across the body | 241 | 0.639 to 1.321 | 0.442 to 1.123 | 24.95 |
+| Overhead | 241 | 0.877 to 1.073 | 0.677 to 0.915 | 16.43 |
+| High and crossed | 181 | 0.745 to 0.885 | 0.771 to 1.052 | 16.11 |
+
+The ends stayed within 0.003 mm of their targets. I tracked a point on the shoulder rim. Its radius stayed between 15.886 and 15.888 mm and its direction changed by at most 3.11° per update. The nearest vertex on those paths came within 15.3 cm of the head centre. I also tried 401 head rotations with pitch running through vertical in both directions. The right shoulder stayed within 0.001 mm of its target.
+
+I drew extra left-eye views offscreen so I could see the low hand and the reach behind my back. I checked the hand right on the shoulder and 2 mm away. Losing tracking hid both arms with the gun. I compared the live stereo pair with separate cameras on the same update in City 1 and the menu. All four images matched at zero pixel shift. The largest mean absolute channel difference was 0.00093 on a 0 to 255 scale.
+
+I repeated the [shot checks](#shot-clearance). I got no self-hits in 16 downhill shots at the hip or in 96 shots across the six poses below. That includes the 16 with my hand inside the capsule. The smallest gap stayed at 1.711 m.
+
+I ran `motion` at 120 Hz on `3aaf776` and `05b9e81`. I used the same 300 intervals per level on both builds. The paths differed in `bombsquad`. Both runs reset in `hetro`. Setup took about 0.24 ms longer per frame with the arms. I saw no dropped presents in either run.
+
+| Level | Before (ms) | With arms (ms) | Reprojected before | Reprojected with arms |
+| --- | ---: | ---: | ---: | ---: |
+| plato | 8.326 | 8.330 | 4/300 | 0/300 |
+| bombsquad | 8.332 | 8.360 | 0/300 | 3/301 |
+| hetro | 8.330 | 8.324 | 6/300 | 0/300 |
+
+I updated just `FrameVR.dll` and checked all 252 installed files. I launched a copy of that installation through Steam without test input. At the intro I counted 300 tracked pairs with no submission failures.
+
 ## Shot Clearance
 
 I ran City 1 (`jumping`) on the PC with the GOG executable and game scripts unchanged. I used a copy with a Unity input adapter for W and mouse clicks. I jumped at 0.70 s and held Jump for 0.15 s. I fired once while accelerating, then every 0.12 s from 0.20 to 2.00 s. The player reached 12 units/s horizontally. The shots travelled at 30. None of the 17 hit me.

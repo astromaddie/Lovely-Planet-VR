@@ -2,6 +2,8 @@
 
 I added SteamVR support to the GOG Windows version of Lovely Planet. The gun follows your right hand, even at your hip. You'll see the cube leave the tip. If you're holding the gun close, the game starts checking for hits farther along the same line so you don't shoot yourself straight away.
 
+The blue arms stretch from your shoulders to the yellow hands on the gun. You can look down at them without tipping your shoulders forward.
+
 The timer and level number follow your view. I kept the game's movement speed and left the edges of the picture clear.
 
 ## Make the VR Copy

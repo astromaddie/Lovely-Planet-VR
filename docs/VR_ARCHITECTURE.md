@@ -39,7 +39,18 @@ I batch the fixed scenery around the islands. In a level I only batch meshes und
 | Intro and fly cameras | Follow the game's camera path with tracking added. The intro also uses Unity's GUI layer. |
 | Scorecard and transitions | Draw the game's layer 12 after clearing depth. Camera children follow the middle of the view with roll removed. |
 | Timer | I use the same start time as the game's result calculation. The text sits 1.55 m forward and 0.56 m up from the centre of the view. |
-| Gun | I put the grip at the right controller's aim pose. I scale the gun and its arms to 30%. |
+| Gun | I put the grip at the right controller's aim pose and keep the model at 30% scale. |
+| Arms | I move the shoulder ends of the blue sticks. Both hands stay on the gun. |
+
+## Arms
+
+I found both sticks in `Gun/sunshineGun/arms`. It's one ordinary mesh with 513 vertices and no bones. The yellow hands share a separate mesh called `hands` under the same parent. I measured each hand's centre in that mesh and use its transform to find the two ends on the gun.
+
+The left elbow is baked into the model. I use the straight right stick twice in [a private copy of the mesh](../Arms.cs). Its vertices run from 193 through 361 in the GOG build. I leave the last eight vertices alone. They're two little quads on the gun.
+
+I put the shoulders 42 cm apart, 24 cm below the middle of the eyes and 6 cm back. They follow the head position and yaw. I keep the last heading when I'm looking straight up or down. I update the mesh once after placing the gun, before I draw either eye.
+
+Each stick has eleven rings. I keep their shape and move them along the line to the hand. If the line comes within 17 cm of the middle of the eyes, I bow the middle of the stick away from my head. Below 1 mm I tuck the whole stick inside the hand. Losing tracking hides the arms with the rest of the gun. Only the drawing changes.
 
 ## Input
 
