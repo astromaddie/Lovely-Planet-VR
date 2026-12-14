@@ -306,13 +306,13 @@ public sealed partial class FrameVR : MonoBehaviour
     Vector3 lastGrass;
     bool faced;
 
-    // Reassigning the same scale on 27 snow tiles costs a reset in hetro
-    // about 35 ms. Vector3's == would also skip small changes as they sink.
-    public static void SnowScale(Transform tile, Vector3 scale)
+    // Reassigning the same scale costs about 35 ms on the snow tiles
+    // alone. Vector3's == would also skip small changes as they sink.
+    public static void SetScale(Transform item, Vector3 scale)
     {
-        var old=tile.localScale;
+        var old=item.localScale;
         if(old.x!=scale.x || old.y!=scale.y || old.z!=scale.z)
-            tile.localScale=scale;
+            item.localScale=scale;
     }
 
     void PrepareScenery()
@@ -327,19 +327,38 @@ public sealed partial class FrameVR : MonoBehaviour
             g.enabled=false;
         }
         faced=false;
-        if(scene!="mainmenu") return;
-        // The menu has no rigidbodies or character controllers. Its
-        // animations run in Update. Keep the 100 Hz step for the levels.
-        savedStep=Time.fixedDeltaTime;
-        Time.fixedDeltaTime=.1f;
+        if(scene=="mainmenu")
+        {
+            // The menu has no rigidbodies or character controllers. Its
+            // animations run in Update. Keep the 100 Hz step for the levels.
+            savedStep=Time.fixedDeltaTime;
+            Time.fixedDeltaTime=.1f;
+        }
+        BatchScenery();
+    }
+
+    void BatchScenery()
+    {
         // Leave scripted and animated pieces independent, including children
-        // of moving objects. Only batch the fixed scenery under the islands.
+        // of moving objects. Skip level shaders that deform local vertices.
         var scenery=new System.Collections.Generic.List<GameObject>();
         foreach(MeshFilter item in FindObjectsOfType(typeof(MeshFilter)))
         {
             var t=item.transform;
-            if(!t.root.name.EndsWith("Scenery") || !item.renderer || !item.renderer.enabled) continue;
-            while(t && !t.GetComponent<MonoBehaviour>() && !t.animation && !t.rigidbody) t=t.parent;
+            var r=item.renderer;
+            if(!r || !r.enabled || r.isPartOfStaticBatch) continue;
+            if(level)
+            {
+                if(t.root.name!="Architecture") continue;
+                bool fixedShader=true;
+                foreach(var material in r.sharedMaterials)
+                    if(!material || !material.shader || material.shader.name!="Self-Illumin/Diffuse")
+                        fixedShader=false;
+                if(!fixedShader) continue;
+            }
+            else if(!t.root.name.EndsWith("Scenery")) continue;
+            while(t && !t.GetComponent<MonoBehaviour>() && !t.animation && !t.rigidbody
+                  && !t.GetComponent<Animator>()) t=t.parent;
             if(!t) scenery.Add(item.gameObject);
         }
         if(scenery.Count>1) StaticBatchingUtility.Combine(scenery.ToArray(),null);

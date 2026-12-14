@@ -51,11 +51,12 @@ class Patch
         Before(Method("GameManagerScript", "Awake"), "Boot");
         Before(Method("FPSInputController", "reset"), "ResetTurn");
 
-        foreach (var name in new[] {"reset", "Update"})
+        foreach (var method in new[] { Method("SnowFloorScript", "Update"),
+                 Method("SnowFloorScript", "reset"), Method("GoodDudeScript", "reset") })
         {
-            var scale = Call(Method("SnowFloorScript", name), "UnityEngine.Transform", "set_localScale");
+            var scale = Call(method, "UnityEngine.Transform", "set_localScale");
             scale.OpCode = OpCodes.Call;
-            scale.Operand = Hook("SnowScale");
+            scale.Operand = Hook("SetScale");
         }
 
         // Screen-space input and the emulated pad can otherwise both fire.
