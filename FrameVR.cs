@@ -105,8 +105,17 @@ public sealed partial class FrameVR : MonoBehaviour
         AudioListener.pause=paused;
     }
 
+    float savedStep;
+    void RestoreStep()
+    {
+        if(savedStep==0) return;
+        Time.fixedDeltaTime=savedStep;
+        savedStep=0;
+    }
+
     void OnLevelWasLoaded(int index)
     {
+        RestoreStep();
         Pause(false);
         tick=playFrames=0;
         heading=0;
@@ -319,6 +328,10 @@ public sealed partial class FrameVR : MonoBehaviour
         }
         faced=false;
         if(scene!="mainmenu") return;
+        // The menu has no rigidbodies or character controllers. Its
+        // animations run in Update. Keep the 100 Hz step for the levels.
+        savedStep=Time.fixedDeltaTime;
+        Time.fixedDeltaTime=.1f;
         // Leave scripted and animated pieces independent, including children
         // of moving objects. Only batch the fixed scenery under the islands.
         var scenery=new System.Collections.Generic.List<GameObject>();
@@ -497,6 +510,7 @@ public sealed partial class FrameVR : MonoBehaviour
 
     void OnApplicationQuit()
     {
+        RestoreStep();
         RestoreCameras();
         StopAllCoroutines();
         Pause(false);
