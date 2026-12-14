@@ -38,6 +38,8 @@ clang -Wall -Werror test_pose.c -lm -o "$OUT/test_pose"
 "$OUT/test_pose"
 clang -O2 -I"$OUT/native" test_input.c -o "$OUT/test_input"
 "$OUT/test_input"
+mcs -out:"$OUT/controls.exe" Controls.cs tests/ControlsTest.cs
+mono "$OUT/controls.exe"
 ```
 
 I checked all four edges of each frustum and both depth limits. The pose test covers 361 yaw angles including the half turns. The input test calls the production poll with simulated actions and checks the seated aim transform, wrist roll, loss of tracking and rearming after focus changes.

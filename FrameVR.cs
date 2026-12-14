@@ -28,7 +28,8 @@ public sealed partial class FrameVR : MonoBehaviour
     static FrameVR instance;
     static int frame=-1, buttons, pressed, tick, nav;
     static float x,y,turn,heading;
-    static bool turnReady=true, navReady=true, paused, tracking, level;
+    static SnapTurn snap;
+    static bool navReady=true, paused, tracking, level;
     static Vector3 hand, direction, up;
     static Pose head;
     static readonly Pose[] eyes = new Pose[2];
@@ -154,12 +155,7 @@ public sealed partial class FrameVR : MonoBehaviour
         if ((pressed & Center)!=0) Recenter();
         if (level && (pressed & (Menu|Back))!=0) Pause(!paused);
 
-        if (Mathf.Abs(turn)<.3f) turnReady=true;
-        if (level && !paused && turnReady && Mathf.Abs(turn)>.65f)
-        {
-            heading+=Mathf.Sign(turn)*30;
-            turnReady=false;
-        }
+        heading+=snap.Step(turn,level && !paused);
         nav=0;
         if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(y))<.3f) navReady=true;
         if (!level && navReady && Mathf.Max(Mathf.Abs(x),Mathf.Abs(y))>.55f)
