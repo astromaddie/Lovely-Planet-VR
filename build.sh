@@ -22,5 +22,5 @@ imports kernel32 GetModuleHandleExA@12
 imports openvr_api VR_InitInternal VR_GetGenericInterface VR_ShutdownInternal
 imports msvcrt _fullpath clock memset memcpy sqrt fopen fclose fprintf fwrite remove strcmp _fltused
 clang -target i686-pc-windows-msvc -ffreestanding -fno-stack-protector -std=c11 -I. -O2 -Wall -Werror -c "$src/bridge.c" -o bridge.obj
-lld-link /dll /noentry /nodefaultlib /machine:x86 /out:LPBridge.dll \
+lld-link /timestamp:0 /dll /noentry /nodefaultlib /machine:x86 /out:LPBridge.dll \
     bridge.obj kernel32.lib msvcrt.lib openvr_api.lib
