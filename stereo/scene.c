@@ -1,8 +1,8 @@
-// D3D11 plugin for the Unity 4 player. Only instrument the two COM instances
-// that Unity hands this plugin. No binary, code page or system DLL edits.
+// D3D11 plugin for the Unity 4 player. I shadow individual COM objects.
 #define COBJMACROS
 #include <initguid.h>
 #include <d3d11_4.h>
+#include <dxgi1_6.h>
 #include <stdio.h>
 #include "instanced.h"
 #define API __declspec(dllexport)
@@ -17,6 +17,7 @@ static const GUID sourceKey={0x96e2260d,0x3810,0x4118,{0xa0,0xdf,0x19,2,0xa3,5,6
 static const GUID variantKey={0xdcb8cc8f,0x3998,0x4ffc,{0x86,5,0xce,0xea,0xe6,6,7,8}};
 static StereoLens lens;
 static int created, active, draws, misses, pairs, compiled, warnings;
+#include "mirror.h"
 
 static HRESULT STDMETHODCALLTYPE createVS(ID3D11Device *d,const void *code,SIZE_T size,
         ID3D11ClassLinkage *link,ID3D11VertexShader **vs) {
@@ -114,6 +115,7 @@ API int StereoEnd(void) {
     restore();
     active=0;
     ++pairs;
+    skipMirror=draws && !misses && (pairs%2==0);
     if(pairs<=4 || pairs%240==0 || misses)
         LOG("Pair %d draws %d missed %d variants %d of %d\n",pairs,draws,misses,compiled,created);
     return misses ? -misses : draws;
@@ -123,6 +125,7 @@ API void UnitySetGraphicsDevice(void *ptr,int renderer,int event) {
     LOG("Device %p renderer %d event %d\n",ptr,renderer,event);
     if((event==1 || event==2) && device) {
         restore();
+        skipMirror=0;
         active=0;
         compiled=created=pairs=0;
         context->lpVtbl=ctx;
@@ -161,6 +164,7 @@ API void UnitySetGraphicsDevice(void *ptr,int renderer,int event) {
     ct->DrawIndexed=indexed;
     device->lpVtbl=dt;
     context->lpVtbl=ct;
+    observeWindow();
 }
 
 API void StereoObserve(ID3D11Device *d) {

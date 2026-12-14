@@ -69,6 +69,11 @@ public sealed partial class FrameVR : MonoBehaviour
         QualitySettings.antiAliasing=0;
         QualitySettings.vSyncCount=0;
         Application.targetFrameRate=-1;
+#if LP_STEREO
+        // With just one slot Unity polls the previous frame's GPU query
+        // before the next WaitGetPoses, even when the mirror didn't flip.
+        QualitySettings.maxQueuedFrames=2;
+#endif
         view=gameObject.AddComponent<Camera>();
         view.enabled=false;
         gui=view.gameObject.AddComponent<GUILayer>();
