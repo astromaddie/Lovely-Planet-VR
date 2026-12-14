@@ -51,6 +51,13 @@ class Patch
         Before(Method("GameManagerScript", "Awake"), "Boot");
         Before(Method("FPSInputController", "reset"), "ResetTurn");
 
+        foreach (var name in new[] {"reset", "Update"})
+        {
+            var scale = Call(Method("SnowFloorScript", name), "UnityEngine.Transform", "set_localScale");
+            scale.OpCode = OpCodes.Call;
+            scale.Operand = Hook("SnowScale");
+        }
+
         // Screen-space input and the emulated pad can otherwise both fire.
         foreach (var name in new[] {"GetTriggerKeyDown", "GetJumpKey", "GetBackKeyUp",
                  "GetRestartKeyUp", "GetLeftKeyUp", "GetRightKeyUp", "GetUpKeyUp",

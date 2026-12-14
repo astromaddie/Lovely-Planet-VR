@@ -292,6 +292,15 @@ public sealed partial class FrameVR : MonoBehaviour
     Vector3 lastGrass;
     bool faced;
 
+    // Reassigning the same scale on 27 snow tiles costs a reset in hetro
+    // about 35 ms. Vector3's == would also skip small changes as they sink.
+    public static void SnowScale(Transform tile, Vector3 scale)
+    {
+        var old=tile.localScale;
+        if(old.x!=scale.x || old.y!=scale.y || old.z!=scale.z)
+            tile.localScale=scale;
+    }
+
     void PrepareScenery()
     {
         var objects=FindObjectsOfType(typeof(GrassScript));
