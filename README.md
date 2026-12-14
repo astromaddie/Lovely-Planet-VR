@@ -13,7 +13,7 @@ sudo apt install clang llvm lld gcc-mingw-w64-i686 mono-devel python3 curl
 sh stage.sh "/path/to/Lovely Planet" "$HOME/LovelyPlanetVR"
 ```
 
-The script checks the game's UnityScript DLL and builds a separate copy. It leaves the original alone. If Mono.Cecil lives somewhere else on your machine, set `CECIL` to the full path to its 0.11 DLL.
+The script checks the game's UnityScript DLL and builds a separate copy. I also set 35 short sound effects to decode on load in the VR copy. The original stays untouched. If Mono.Cecil lives somewhere else on your machine, set `CECIL` to the full path to its 0.11 DLL.
 
 I use the instanced renderer by default. It adds a local `d3d11.dll` next to the game and `LPStereo.dll` in Plugins. To build with separate cameras instead, run the same command with `LP_DUAL=1` in front of `sh`. That version doesn't need MinGW.
 
@@ -21,20 +21,26 @@ I use the instanced renderer by default. It adds a local `d3d11.dll` next to the
 
 1. Copy the whole output folder to the Frame. I use `~/Games/LovelyPlanetVR`.
 2. Add `LovelyPlanet.exe` from there as a non-Steam game. Set **Start In** to its folder and tick **Include in VR Library**.
-3. Force **Proton Experimental (ARM64)** under Compatibility. I set the shortcut's refresh rate to 90 Hz.
-4. Paste this line from [LaunchOptions.txt](LaunchOptions.txt) into **Launch Options**.
+3. Force **Proton Experimental (ARM64)** under Compatibility.
+4. Paste the first line from [LaunchOptions.txt](LaunchOptions.txt) into **Launch Options**.
 
 ```text
 WINEDLLOVERRIDES=winepulse.drv=d %command% -force-d3d11 -force-gfx-direct -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -adapter 0 -logFile lp-unity.log
 ```
 
-Launch the shortcut from Steam. Press A or the right trigger to skip the intro. The 1280 × 720 setting is for the desktop window. Each eye gets 1728 × 1728. The GOG build starts with Steamworks disabled.
-
-I leave my shortcut at 90 Hz. To try 120 Hz, close the game and run this on the Frame. Replace 3368253544 with your shortcut ID. Change 120 to 90 to switch back.
+I use 120 Hz. I got fewer reprojected frames with throttling and extra prediction set to zero for this shortcut. Run this once on the Frame with the game closed. Replace 3368253544 with your shortcut ID.
 
 ```sh
-/opt/steamvr/bin/linuxarm64/vrcmd --set-settings-float steam.app.3368253544.preferredRefreshRate 120
+vr=/opt/steamvr/bin/linuxarm64/vrcmd
+app=steam.app.3368253544
+"$vr" --set-settings-int "$app.framesToThrottle" 0
+"$vr" --set-settings-int "$app.additionalFramesToPredict" 0
+"$vr" --set-settings-float "$app.preferredRefreshRate" 120
 ```
+
+To go back to 90 Hz, change 120 to 90 and run the block again.
+
+Launch the shortcut from Steam. Press A or the right trigger to skip the intro. The 1280 × 720 setting is for the desktop mirror. It updates every other frame in the menu and levels. Both eyes get 1728 × 1728 on every frame. The GOG build starts with Steamworks disabled.
 
 ## Controls
 
@@ -59,8 +65,14 @@ If SteamVR loses the right hand, I hide the gun and hold fire until tracking ret
 
 ## Measurements
 
-I measured 89.93 fps in the menu and 89.89 fps in Village 18 at 90 Hz. SteamVR counted zero reprojected presents in both 300-interval samples. I used scripted controller input with live headset tracking.
+At 120 Hz SteamVR reprojected 37 of 4,505 presents (0.82%) across five moving runs. I used scripted controls with live headset tracking.
 
-At 120 Hz the new renderer took Village 18 from 59.96 to 118.37 fps. That's close, but SteamVR still reprojected 53 of 304 presents. That's why I kept 90 Hz.
+| Level | Reprojected | Presents |
+| --- | ---: | ---: |
+| Village 18 (`plato`) | 6 | 1,501 |
+| `bombsquad` | 0 | 1,500 |
+| `hetro` | 31 | 1,504 |
+
+The worst sample was 13 out of 302 in `hetro`. At 90 Hz I saw zero reprojections across 1,500 presents including the menu and stationary Village 18.
 
 See [the Frame notes](docs/STEAM_FRAME.md) for the build commands and eye checks. [How it works](docs/VR_ARCHITECTURE.md) covers the Unity hooks.

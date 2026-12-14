@@ -22,12 +22,15 @@ The patcher expects this SHA-256 for `LovelyPlanet_Data/Managed/Assembly-UnitySc
 8d0ca050c386abc7ba4746de49c1ecd3062f268a2c4d9b1d803b2d88200b1b3b
 ```
 
-I used [these launch options](../LaunchOptions.txt) and the [shortcut setup](../README.md#add-it-to-the-frame). I disabled winepulse for this shortcut and left the Steam app ID alone. My shortcut ID is 3368253544. Substitute yours in both commands on the Frame with the game closed.
+I used [these launch options](../LaunchOptions.txt) and the [shortcut setup](../README.md#add-it-to-the-frame). I disabled winepulse for this shortcut and left the Steam app ID alone. My shortcut ID is 3368253544. I run this on the Frame with the game closed. Replace 3368253544 with your shortcut ID. Change 120 to 90 to go back.
 
 ```sh
 vr=/opt/steamvr/bin/linuxarm64/vrcmd
-"$vr" --set-settings-float steam.app.3368253544.preferredRefreshRate 90
-"$vr" --settings-float steam.app.3368253544.preferredRefreshRate
+app=steam.app.3368253544
+"$vr" --set-settings-int "$app.framesToThrottle" 0
+"$vr" --set-settings-int "$app.additionalFramesToPredict" 0
+"$vr" --set-settings-float "$app.preferredRefreshRate" 120
+"$vr" --settings-float "$app.preferredRefreshRate"
 ```
 
 ## Host Checks
@@ -114,6 +117,8 @@ I saw two crashes on exit. The Proton trace showed a worker returning to an addr
 
 I use a disposable `--smoke` build with `bench` in `test.once` and an empty `timing.once`. I leave `capture.once` out. I set the refresh rate before each Steam launch with the command above. I copy `timing.csv` and the logs out after the game exits. For pictures I put `capture` in `test.once` and use `capture.once` instead of `timing.once`.
 
+In scripted tests I only use the hand when the script places it. Otherwise a hand pointing away from Skip can swallow the click. The headset pose stays live.
+
 The script points at City, then loads `plato` in Village. I turn left at update 100 to face down the course. I stay at the start and fire every 40 updates with all ten enemies in the scene. I use the same hand and live headset tracking throughout. I measure from update 180 to 480 in each scene. I subtract SteamVR's cumulative counts at those boundaries. I time the intervals between handoffs with QueryPerformanceCounter.
 
 I copy [timing.py](../tests/timing.py) into the test folder for the profile. I use `profile` in `test.once` and touch both `timing.once` and `gpu.once`. While the player is starting I run `python3 timing.py --sample "$pid"` in the test folder on the Frame with the Linux PID of LovelyPlanet.exe. It samples thread CPU time from schedstat and saves `threads.csv`. I keep it next to the matching timing CSV. Back on the host I run `python3 tests/timing.py "$OUT/bench" "$OUT/profile"`.
@@ -122,7 +127,7 @@ I use direct rendering. The same thread runs Unity's game and render calls. The 
 
 I bracket the same passes with D3D11 timestamps every tenth pair and read them at least five frames later without flushing. I skip disjoint or incomplete samples. These are elapsed GPU timeline spans. The first pass in particular can include idle time while the CPU feeds the queue. I don't add them to the thread times.
 
-## 90 and 120 Hz in Village 18
+## First instanced build at 90 and 120 Hz
 
 I kept 1728 × 1728 per eye throughout. I used the same shortcut and input sequence for each row. The separate-camera numbers are from `23c0eed`, with the 45° turn and pointer already in. The instanced numbers include the desktop mirror and scenery changes. I left profiling off for this table.
 
@@ -139,9 +144,9 @@ I kept 1728 × 1728 per eye throughout. I used the same shortcut and input seque
 
 I got 75.56 fps in `plato` at 120 Hz by replacing the extra desktop render with a mirror. Instancing just the world got me to 114.97. Instancing the foreground too and submitting the two halves directly got me to 116.86. With the scenery changes I saw 119.54 in one run. It still had 15 reprojections.
 
-I tried setting framesToThrottle to 0 with one extra predicted frame. SteamVR reprojected 270 of 304 presents. With automatic pacing and a temporary dxvk.conf setting dxgi.syncInterval to 0 and dxgi.maxFrameLatency to 1, I got 31 of 302. I left both overrides out. I kept `-force-gfx-direct` because I change the immediate context around the camera calls. Threaded rendering would need to move those changes onto Unity's render thread.
+I tried setting framesToThrottle to 0 with one extra predicted frame. SteamVR reprojected 270 of 304 presents. With automatic pacing and a temporary dxvk.conf setting dxgi.syncInterval to 0 and dxgi.maxFrameLatency to 1, I got 31 of 302. I left both overrides out of that build. I kept `-force-gfx-direct` because I change the immediate context around the camera calls. Threaded rendering would need to move those changes onto Unity's render thread.
 
-The final `plato` sample took 8.448 ms per frame on average. The 120 Hz budget is 8.333 ms. The difference looks small, but 53 of 304 presents needed reprojection. I left the shortcut at 90 Hz. [The 120 Hz command](../README.md#add-it-to-the-frame) changes just this shortcut.
+The final `plato` sample took 8.448 ms per frame on average. The 120 Hz budget is 8.333 ms. The difference looks small, but 53 of 304 presents needed reprojection. I left that build at 90 Hz. [The next tests](#holding-120-hz) are why I switched to 120.
 
 ### Where the time went
 
@@ -190,4 +195,98 @@ I used the same frustum correction as above and measured left minus right at a s
 | Timer and level | 27.74 | 27.77 | −0.47 |
 | Star on the gun | 88.36 | 88.36 | 0.70 |
 
-I also launched the release build through Steam with capture.once and no scripted input. It went through the intro and captured both eyes in the menu. The last log entry before I stopped it showed 2,550 tracked pairs and zero submission failures. At pair 240 in the menu I counted 251 instanced draws and no missed draws.
+I also launched that first instanced build through Steam with capture.once and no scripted input. It went through the intro and captured both eyes in the menu. The last log entry before I stopped it showed 2,550 tracked pairs and zero submission failures. At pair 240 in the menu I counted 251 instanced draws and no missed draws.
+
+## Holding 120 Hz
+
+I switched my shortcut to 120 Hz. I measured 37 reprojected presents out of 4,505 in five moving runs. That's 0.82%. I saw no dropped presents in those windows. At 90 Hz the menu and all four level samples had zero drops and zero reprojections in 1,500 presents. I kept 1728 × 1728 per eye and `-force-gfx-direct`.
+
+I used the same settings on both builds for the tables below. I set `framesToThrottle` and `additionalFramesToPredict` to zero for this shortcut. I didn't change the compositor's global settings. One extra predicted frame had made things worse in the earlier test.
+
+Before is the renderer from `5c2f910` with the scripted input fix in `03e3623`. After is `cf19c21`. I launched both through Steam. I used the same 300 intervals per scene as above. The moving rows use the first run of each build so I can compare equal windows. The five runs below include that first one. I also tried the original 90 Hz settings with automatic pacing. Each build had one reprojected present across the five samples.
+
+I took a separate profile with `gpu.once` and the thread sampler. In the moving levels I used `motion` in `test.once` for both passes. The GPU columns each cover both eyes. I don't add them to the CPU times. I counted 21 reprojections in 903 presents during the new 120 Hz moving profile, including 20 in `hetro`. I kept those figures separate from the timing runs.
+
+### Handoffs and SteamVR counts
+
+| Scene | Hz | Build | ms/frame | Presents | Dropped | Reprojected | Share |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Menu | 120 | Before | 8.446 | 305 | 0 | 79 | 25.90% |
+| Menu | 120 | After | 8.360 | 301 | 0 | 3 | 1.00% |
+| Village 18 | 120 | Before | 8.540 | 307 | 0 | 54 | 17.59% |
+| Village 18 | 120 | After | 8.328 | 300 | 0 | 0 | 0.00% |
+| plato (moving) | 120 | Before | 8.476 | 305 | 0 | 39 | 12.79% |
+| plato (moving) | 120 | After | 8.323 | 300 | 0 | 1 | 0.33% |
+| bombsquad | 120 | Before | 8.403 | 304 | 0 | 21 | 6.91% |
+| bombsquad | 120 | After | 8.336 | 300 | 0 | 0 | 0.00% |
+| hetro | 120 | Before | 8.679 | 312 | 0 | 51 | 16.35% |
+| hetro | 120 | After | 8.382 | 302 | 0 | 7 | 2.32% |
+| Menu | 90 | Before | 11.104 | 300 | 0 | 0 | 0.00% |
+| Menu | 90 | After | 11.118 | 300 | 0 | 0 | 0.00% |
+| Village 18 | 90 | Before | 11.123 | 300 | 0 | 0 | 0.00% |
+| Village 18 | 90 | After | 11.111 | 300 | 0 | 0 | 0.00% |
+| plato (moving) | 90 | Before | 11.170 | 301 | 0 | 2 | 0.66% |
+| plato (moving) | 90 | After | 11.122 | 300 | 0 | 0 | 0.00% |
+| bombsquad | 90 | Before | 11.122 | 300 | 0 | 0 | 0.00% |
+| bombsquad | 90 | After | 11.109 | 300 | 0 | 0 | 0.00% |
+| hetro | 90 | Before | 11.116 | 300 | 0 | 0 | 0.00% |
+| hetro | 90 | After | 11.111 | 300 | 0 | 0 | 0.00% |
+
+### Profile in milliseconds per frame
+
+| Scene | Hz | Build | Main | DXVK | Wait | Game | Setup | World | Front | Submit | GPU world | GPU front | Samples |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Menu | 120 | Before | 6.58 | 1.93 | 0.20 | 3.81 | 0.07 | 3.67 | 0.11 | 0.65 | 3.45 | 0.15 | 30 |
+| Menu | 120 | After | 5.55 | 1.70 | 2.05 | 1.93 | 0.06 | 3.51 | 0.12 | 0.67 | 1.75 | 0.15 | 30 |
+| Village 18 | 120 | Before | 6.08 | 1.80 | 0.20 | 4.74 | 0.20 | 2.63 | 0.27 | 0.50 | 2.92 | 0.18 | 30 |
+| Village 18 | 120 | After | 5.45 | 1.29 | 2.25 | 2.69 | 0.18 | 2.41 | 0.30 | 0.52 | 1.59 | 0.17 | 30 |
+| plato (moving) | 120 | Before | 5.37 | 1.50 | 0.37 | 5.49 | 0.20 | 1.50 | 0.33 | 0.58 | 1.99 | 0.29 | 30 |
+| plato (moving) | 120 | After | 4.90 | 1.13 | 2.71 | 3.22 | 0.19 | 1.30 | 0.34 | 0.57 | 1.05 | 0.24 | 30 |
+| bombsquad | 120 | Before | 5.31 | 1.62 | 0.25 | 5.06 | 0.19 | 2.08 | 0.27 | 0.54 | 2.34 | 0.18 | 30 |
+| bombsquad | 120 | After | 4.67 | 1.23 | 3.03 | 2.66 | 0.18 | 1.68 | 0.28 | 0.49 | 1.25 | 0.17 | 30 |
+| hetro | 120 | Before | 5.91 | 1.65 | 0.38 | 5.02 | 0.17 | 2.34 | 0.30 | 0.57 | 2.66 | 0.19 | 30 |
+| hetro | 120 | After | 5.46 | 1.36 | 2.12 | 3.12 | 0.17 | 2.10 | 0.31 | 0.59 | 1.77 | 0.18 | 30 |
+| Menu | 90 | Before | 6.48 | 1.91 | 1.41 | 5.64 | 0.06 | 3.21 | 0.12 | 0.66 | 0.88 | 0.15 | 30 |
+| Menu | 90 | After | 5.27 | 1.69 | 5.27 | 1.85 | 0.06 | 3.17 | 0.12 | 0.64 | 0.92 | 0.15 | 30 |
+| Village 18 | 90 | Before | 6.17 | 1.62 | 0.68 | 7.16 | 0.20 | 2.45 | 0.26 | 0.38 | 1.71 | 0.18 | 30 |
+| Village 18 | 90 | After | 5.36 | 1.29 | 4.87 | 3.12 | 0.20 | 2.12 | 0.27 | 0.52 | 1.31 | 0.18 | 30 |
+| plato (moving) | 90 | Before | 5.68 | 1.46 | 0.71 | 8.16 | 0.20 | 1.31 | 0.28 | 0.49 | 1.10 | 0.25 | 30 |
+| plato (moving) | 90 | After | 5.08 | 1.14 | 5.20 | 3.70 | 0.21 | 1.17 | 0.30 | 0.53 | 0.93 | 0.25 | 30 |
+| bombsquad | 90 | Before | 5.36 | 1.54 | 1.06 | 7.52 | 0.19 | 1.59 | 0.25 | 0.52 | 1.43 | 0.21 | 30 |
+| bombsquad | 90 | After | 5.01 | 1.27 | 5.16 | 3.36 | 0.21 | 1.51 | 0.29 | 0.59 | 1.19 | 0.21 | 30 |
+| hetro | 90 | Before | 5.72 | 1.48 | 0.77 | 7.69 | 0.19 | 1.77 | 0.23 | 0.47 | 1.42 | 0.18 | 30 |
+| hetro | 90 | After | 5.37 | 1.30 | 4.88 | 3.45 | 0.20 | 1.80 | 0.28 | 0.51 | 1.06 | 0.18 | 30 |
+
+### How much the runs varied
+
+| Run | plato | bombsquad | hetro | Total |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1/300 | 0/300 | 7/302 | 8/902 |
+| 2 | 2/301 | 0/300 | 3/300 | 5/901 |
+| 3 | 2/300 | 0/300 | 4/300 | 6/900 |
+| 4 | 0/300 | 0/300 | 4/300 | 4/900 |
+| 5 | 1/300 | 0/300 | 13/302 | 14/902 |
+
+Each cell is reprojected presents over total presents. Across all five runs I got 31 of 1,504 (2.06%) in `hetro`. The worst stretch was in the fifth run. It had 13 reprojections in 302 presents. I saw a reset in that level in all five runs. The windows don't include the loading screens.
+
+With automatic pacing I got 122 reprojections out of 4,534 on the same build. One run in `hetro` accounted for 67. I saw SteamVR switch to extra prediction during that burst. The old build with automatic pacing had 690 out of 2,859 in three runs.
+
+### What cost time
+
+In stationary Village 18 at 120 Hz, Game fell from 4.74 to 2.69 ms. Wait rose from 0.20 to 2.25 ms. I got to the next pose wait earlier. Main thread CPU time went from 6.08 to 5.45 ms.
+
+The options board said vsync was on. I measured a sync interval of zero on the actual desktop window. Present still took 2.22 ms on average in moving `plato`. When I presented once in four frames, I measured 1.98 ms in Unity's GPU query wait. Giving Unity two frame slots brought that down to about 0.01 ms. I ended up presenting every other frame. I still hand off both eyes every frame. Moving the handoff just before the next pose wait didn't help.
+
+I measured 3.79 ms on average in AudioSource.Play across 33 shots. After I set the short effects to decode on load I measured 0.067 ms across 33 calls. I compared the 71,424 decoded samples of one effect with an independent decode. Both peaked at sample 8,209.
+
+In `hetro` I measured about 37 ms just writing the same scale back to 27 snow tiles during a reset. Checking all 27 scales took under 1 ms. In a separate trace of the new build I measured 4.09 ms inside resetLevel. I also saw a 5.05 ms trigger callback in `bombsquad` that included the particle burst. I didn't see a collection at every spike.
+
+### Checking the picture
+
+I compared the submitted eyes with separate cameras on the same update, including Village 18 and the options board. All 16 pairs of images peaked at zero shift in both axes. The largest mean absolute channel difference was 0.00439 on a 0 to 255 scale.
+
+I also captured both eyes twice at update 200 in each moving level. I batched the fixed meshes between those draws. All six comparisons peaked at zero shift. At most 35 of 2,985,984 pixels differed by more than 20 in any channel. At pair 1,440 in `hetro` I counted 88 draws instead of 124.
+
+### Release build
+
+I launched the new release through Steam at 120 Hz with `capture.once` and no scripted input. I got both menu captures. The last log entry before I stopped it showed 3,300 tracked pairs with no failed submissions. The cumulative counts included startup and the capture. I saw 41 reprojections in 3,462 presents and no drops.

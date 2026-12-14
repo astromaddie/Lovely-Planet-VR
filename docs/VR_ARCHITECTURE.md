@@ -10,9 +10,17 @@ The original character controller is two units tall, so I used one unit per metr
 
 I use `-force-gfx-direct` so the render calls and submission run in order. I check the native texture pointers on each pair because Unity can replace them during startup. I pass the textures to OpenVR and call `PostPresentHandoff`. Unity still runs its own simulation and fixed updates.
 
+The levels use the game's 10 ms physics step. I found no rigidbodies or character controllers in the main menu. Its islands animate in Update, so I let Unity run the empty physics step every 100 ms there. I restore the saved step as soon as the next scene loads.
+
+On a reset I skip writes to the scale of snow tiles and friendly characters if all three components already match. Unity's Vector3 equality has a tolerance, so I compare each float directly. That keeps the small changes when a tile sinks.
+
+I also changed how the VR copy loads sound effects. The game keeps short Vorbis clips compressed in memory. I measured about 3.8 ms inside AudioSource.Play on each shot. In [preload.py](../preload.py) I change the load flag on 35 clips in the staged assets. Unity decodes them at load time. The audio data stays the same and the music still streams.
+
 ## Drawing Both Eyes Together
 
 Unity used to draw the world for the desktop before I drew it again for each eye. In the menu and levels I clear the desktop cameras' layer masks in LateUpdate. I restore them at the end of the frame and mirror a crop of the left eye to the window. That keeps Camera.main available to the game.
+
+SteamVR gets both eyes before Unity presents the desktop window. I give Unity two queued frames so it can reach the next pose wait without polling the previous GPU query. In [mirror.h](../stereo/mirror.h) I catch the window Unity creates for the D3D11 device. I skip every other ordinary unsynchronised Present after a successful instanced pair. At 120 Hz that gives me a 60 Hz mirror. The intro and the separate-camera fallback keep their normal presents. If DXGI doesn't expose the interfaces I know, I leave the window alone.
 
 I adapted the instanced renderer from my Drunken Robot Pornography mod. Unity loads some vertex shaders before the first script starts. My local d3d11.dll forwards device creation to Proton's copy and lets LPStereo save the bytecode on those shaders. I cache a second version on each shader the first time I need it.
 
@@ -20,7 +28,7 @@ I put the camera halfway between the eyes. I widen its frustum enough to include
 
 The target is 3456 × 1728. I send SteamVR the left and right halves directly. I still use separate cameras for the intro and fly views. If I can't convert a draw, I render that pair again with separate cameras and stay on that path. I log the switch in lp-unity.log.
 
-I also batch the fixed scenery around the islands. I leave animated pieces alone. The grass used to look up Camera.main once per blade per update. Now I turn the blades together when the camera moves.
+I batch the fixed scenery around the islands. In a level I only batch meshes under Architecture if all their materials use Self-Illumin/Diffuse. I skip anything with a script, animation or rigidbody on it or a parent. That leaves the sky and moving pieces alone. The grass used to look up Camera.main once per blade per update. Now I turn the blades together when the camera moves.
 
 ## What Goes Where
 
