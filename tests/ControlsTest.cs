@@ -9,7 +9,7 @@ class ControlsTest
 
     static void CheckClearance()
     {
-        const float reach = GunClearance.FlatReach * .18f;
+        const float reach = GunClearance.FlatReach * .30f;
         // Sweep out and back across the limit at each pitch. Check the
         // rear face against the actual capsule, including straight down.
         for (int pitch = -90; pitch <= 90; pitch++)
@@ -20,7 +20,7 @@ class ControlsTest
             float clamped = close + GunClearance.Push(close, y, .4f, 1);
             if (!(clamped >= surface + 1.85f && clamped <= surface + 1.87f))
                 throw new Exception("Wrong limit for a hand inside the capsule");
-            float previous = 0, step = 0;
+            float previous = 0, previousDraw = 0, step = 0;
             for (int i = -100; i <= 100; i++)
             {
                 float hand = surface + 1.85f - reach + (.25f - .005f * Math.Abs(i));
@@ -31,15 +31,30 @@ class ControlsTest
                 if (!(push >= 0 && depth - .141f - surface >= 1.709f))
                     throw new Exception("Shot too close at pitch " + pitch);
                 if (i == 0 && push != 0) throw new Exception("Distant hand moved");
+                if (Math.Abs(depth - Math.Max(tip, clamped)) > .000001f)
+                    throw new Exception("Spawn missed the first clear point");
                 if (i > -100 && (Math.Abs(delta) > .00501f || delta * i > 0))
-                    throw new Exception("Gun jumped or reversed");
-                if (i > -99 && i != 1 && Math.Abs(delta - step) > .00033f)
-                    throw new Exception("Abrupt speed change at the limit");
+                    throw new Exception("Spawn jumped or reversed");
+                float draw = tip + push * GunClearance.DrawFraction(0);
+                if (Math.Abs(draw - tip) > .000001f)
+                    throw new Exception("Cube didn't start at the tip");
+                if (i > -99 && i != 1 && Math.Abs(draw - previousDraw - step) > .00033f)
+                    throw new Exception("Visible jump at the limit");
                 previous = depth;
-                step = delta;
+                step = draw - previousDraw;
+                previousDraw = draw;
             }
         }
         Console.WriteLine("Gun clearance passed (181 pitches, 5 mm steps out and back)");
+        float last = 0;
+        for (int frame = 1; frame <= 6; frame++)
+        {
+            float f = GunClearance.DrawFraction(frame);
+            if (frame < 4 ? !(f > last && f < 1) : f != 1)
+                throw new Exception("Cube failed to catch up");
+            last = f;
+        }
+        Console.WriteLine("Shot drawing passed (tip to moving cube in four frames)");
     }
 
     static void Main()

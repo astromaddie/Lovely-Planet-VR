@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
@@ -10,7 +11,8 @@ public sealed partial class FrameVR : MonoBehaviour
     const int Size = 1728, Front = 1 << 12;
     const int Select=1, Back=2, Restart=4, Jump=8, Fire=16, Center=32, Menu=64, View=128;
     const float Near=.035f;
-    const float GunScale = .18f;
+    const float GunScale = .30f;
+    const float Tip = GunClearance.FlatReach * GunScale;
 
     [StructLayout(LayoutKind.Sequential)]
     struct Pose { public Quaternion rotation; public Vector3 position; }
@@ -124,6 +126,7 @@ public sealed partial class FrameVR : MonoBehaviour
         player=null;
         body=null;
         gun=null;
+        launches.Clear();
         level=false;
         scene=Application.loadedLevelName;
         grass=null;
@@ -232,13 +235,21 @@ public sealed partial class FrameVR : MonoBehaviour
         return BaseRotation()*yaw*Vector3.ClampMagnitude(new Vector3(x,0,y),1);
     }
 
-    public static float Reach() { return GunClearance.FlatReach*GunScale; }
-    static Vector3 origin;
+    static Vector3 origin, aim;
+    static float push;
+    // Gun.pullTrigger asks for the spawn distance after Aim sets the pose.
+    public static float Reach() { return Tip+push; }
+
     public static bool Aim(Gun item)
     {
         Poll();
         if(!level || !tracking || paused) return false;
         SetGun(item,source.transform.position,BaseRotation());
+        origin=item.transform.position;
+        aim=item.transform.forward;
+        Bounds capsule=body.bounds;
+        float depth=Vector3.Dot(origin-capsule.center,aim)+Tip;
+        push=GunClearance.Push(depth,aim.y,capsule.extents.x,capsule.extents.y);
         return true;
     }
 
@@ -247,16 +258,74 @@ public sealed partial class FrameVR : MonoBehaviour
         Transform t=item.transform;
         t.localScale=Vector3.one*GunScale;
         t.rotation=basis*Quaternion.LookRotation(direction,up);
-        Vector3 grip=anchor+basis*hand, aim=t.forward;
-        Bounds capsule=body.bounds;
-        float depth=Vector3.Dot(grip-capsule.center,aim)+Reach();
-        t.position=grip+aim*GunClearance.Push(depth,aim.y,capsule.extents.x,capsule.extents.y);
-        origin=t.position;
+        t.position=anchor+basis*hand;
+    }
+
+    // Share the game's mesh and material. The temporary renderer has no
+    // collider or rigidbody. Reuse it once the two positions coincide.
+    sealed class Launch
+    {
+        public Bullet bullet;
+        public Renderer original;
+        public readonly MeshRenderer cube;
+        public Vector3 tip;
+        public int step;
+
+        public Launch()
+        {
+            var obj=new GameObject("Shot");
+            obj.AddComponent<MeshFilter>();
+            cube=obj.AddComponent<MeshRenderer>();
+            cube.enabled=false;
+        }
+
+        public void Draw()
+        {
+            if(!bullet) return;
+            if(step<0 || !Paused()) step++;
+            float fraction=GunClearance.DrawFraction(step);
+            if(fraction>=1 || !bullet.refundable || !bullet.gameObject.activeInHierarchy || !original.enabled)
+            {
+                bullet=null;
+                return;
+            }
+            var t=bullet.transform;
+            cube.transform.position=Vector3.Lerp(tip,t.position,fraction);
+            cube.transform.rotation=t.rotation;
+            cube.transform.localScale=t.lossyScale;
+            original.enabled=false;
+            cube.enabled=true;
+        }
+    }
+
+    static readonly List<Launch> launches=new List<Launch>();
+    static void StartLaunch(Bullet bullet)
+    {
+        Launch slot=null;
+        foreach(var l in launches)
+        {
+            if(l.bullet==bullet) l.bullet=null;
+            if(!l.bullet) slot=l;
+        }
+        if(push<=0) return;
+        if(slot==null)
+        {
+            slot=new Launch();
+            launches.Add(slot);
+        }
+        slot.bullet=bullet;
+        slot.original=bullet.renderer;
+        slot.tip=origin+aim*Tip;
+        slot.step=-1;
+        slot.cube.gameObject.layer=bullet.gameObject.layer;
+        slot.cube.GetComponent<MeshFilter>().sharedMesh=bullet.GetComponent<MeshFilter>().sharedMesh;
+        slot.cube.sharedMaterial=slot.original.sharedMaterial;
     }
 
     static bool loggedShot;
     public static void Shot(Bullet bullet)
     {
+        StartLaunch(bullet);
         if(loggedShot) return;
         loggedShot=true;
         Quaternion basis=BaseRotation();
@@ -347,7 +416,7 @@ public sealed partial class FrameVR : MonoBehaviour
     {
         // Leave scripted and animated pieces independent, including children
         // of moving objects. Skip level shaders that deform local vertices.
-        var scenery=new System.Collections.Generic.List<GameObject>();
+        var scenery=new List<GameObject>();
         foreach(MeshFilter item in FindObjectsOfType(typeof(MeshFilter)))
         {
             var t=item.transform;
@@ -468,10 +537,17 @@ public sealed partial class FrameVR : MonoBehaviour
                 options.position+=basis*BoardOffset;
             }
             DrawPointer(center,facing);
+            foreach(var l in launches) l.Draw();
             DrawEyes(anchor,basis);
         }
         finally
         {
+            foreach(var l in launches)
+                if(l.cube.enabled)
+                {
+                    l.cube.enabled=false;
+                    l.original.enabled=true;
+                }
             if(beam) beam.gameObject.SetActive(false);
             if(options) options.position=oldPosition;
             view.targetTexture=null;

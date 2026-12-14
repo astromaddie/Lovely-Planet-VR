@@ -9,8 +9,7 @@ internal static class GunClearance
     const float ShotHalfDepth = 2.82f * .1f / 2;
     const float Gap = FlatReach - .4f - ShotHalfDepth + .002f;
 
-    // Round the corner above the larger value. Blending below it would
-    // let the tip dip inside the limit as the hand crosses it.
+    // Ease between the two capsule ends near horizontal aim.
     static float SmoothMax(float a, float b)
     {
         const float width = .04f;
@@ -24,7 +23,15 @@ internal static class GunClearance
     {
         float end = (halfHeight - radius) * aimY;
         float limit = SmoothMax(end, -end) + radius + Gap + ShotHalfDepth;
-        return SmoothMax(tipDepth, limit) - tipDepth;
+        return Math.Max(0, limit - tipDepth);
+    }
+
+    // Ease into the moving shot over four rendered frames. A slow first
+    // frame shouldn't skip the whole launch.
+    public static float DrawFraction(int frame)
+    {
+        float t = Math.Min(frame, 4) * .25f;
+        return t * t * (3 - 2 * t);
     }
 }
 
