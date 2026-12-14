@@ -70,6 +70,8 @@ I repeated the 16 full-speed shots with the new limit at 120 Hz. I kept the head
 | 9° down | (0.16, −0.39, 0.21) | 1.711 |
 | 22° right | (0.20, −0.36, 0.17) | 1.721 |
 
+I also tried the hip position with 7° of downward aim. I held forward and stayed on the ground all the way downhill. In `de6776d` I got 16 self-hits in 16 shots. The first took 6.2 ms. With the new limit I got none in 16 shots. The gap stayed at 1.711.
+
 I moved the hand out and back across the limit in 5 mm steps over 150 frames. The gun moved at most 5 mm per frame. At matching hand positions the two passes agreed within 0.001 mm. I also compared the menu and City 1 with the separate cameras in the same update. All four eye images lined up at zero pixel shift.
 
 In `shooting` I fired once at the nearest DudeGuy. Its collider switched off and it shrank to zero. In `spiraldrop2` I jumped off the left edge and fired down as I passed 25 units/s on the way down. I caught my own shot after 0.310 s in the flat copy and 0.522 s on the Frame. I aimed 67.5° down on the PC and about 70° down in VR. On the Frame I logged the same bullet ID at spawn and at the controller hit. The game reset with `codBullet`.
