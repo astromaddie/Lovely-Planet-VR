@@ -1,6 +1,6 @@
 # Lovely Planet VR
 
-I added SteamVR support to the GOG Windows version of Lovely Planet. The right controller aims the gun. Each shot starts at the tip and travels along the direction you pointed. You can look somewhere else while it flies.
+I added SteamVR support to the GOG Windows version of Lovely Planet. The gun follows your right hand, even at your hip. You'll see the cube leave the tip. If you're holding the gun close, the game starts checking for hits farther along the same line so you don't shoot yourself straight away.
 
 The timer and level number follow your view. I kept the game's movement speed and left the edges of the picture clear.
 

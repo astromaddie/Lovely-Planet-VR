@@ -39,15 +39,15 @@ I batch the fixed scenery around the islands. In a level I only batch meshes und
 | Intro and fly cameras | Follow the game's camera path with tracking added. The intro also uses Unity's GUI layer. |
 | Scorecard and transitions | Draw the game's layer 12 after clearing depth. Camera children follow the middle of the view with roll removed. |
 | Timer | I use the same start time as the game's result calculation. The text sits 1.55 m forward and 0.56 m up from the centre of the view. |
-| Gun | The right aim pose overrides the camera parent. I scale the model to 18% and use the same scale for the original 2.25-unit shot offset. |
+| Gun | I put the grip at the right controller's aim pose. I scale the gun and its arms to 30%. |
 
 ## Input
 
 I replace the game's button queries and feed the left stick to the original motor where it takes the movement vector. Headset yaw and snap turn set the direction. Each flick turns 45°. The stick has to come back through neutral before another turn. Pausing stops game time and audio. I skip the motor while time is stopped because it divides displacement by the frame interval.
 
-## Keeping the Gun Clear
+## Shot Clearance
 
-The scaled tip was only 0.405 units from the tracked hand. With the hand close to the body, the shot could start inside the player.
+I used to move the gun away from the player to give the shot room. At hip height that left it floating out in front of me. Now `SetGun` puts it in my hand for both eyes and when I pull the trigger. The game's 2.25-unit shot offset puts the tip 0.675 m along the aim line at this scale.
 
 The game checks the `bullet` tag in `CharacterMotor.OnControllerColliderHit` and `FPSInputController.OnCollisionEnter`. Both call `LevelManagerScript.restartAfterFailure(codBullet)`. If `attemptRefund` recognises my shot, I get `ACH_HARAKIRI` too. `Bullet.OnCollisionEnter` handles the impact and returns the bullet to the pool.
 
@@ -55,9 +55,11 @@ I measured a height of 2 and a radius of 0.4 on the player controller on layer 1
 
 The 2.25 offset starts at the animated gun, so the actual gap changes as I run. I used the full offset for the limit. That gives me 2.25 − 0.4 − 0.141 = 1.709 units along the shot. At camera height the bottom of the box would be 0.0794 units above the centre of the top cap. That puts the nearest corner of its side profile about 1.7105 units from the capsule. I rounded up to 1.711.
 
-In `SetGun` I project the capsule's centre line onto the aim direction. I leave that gap between the far side of the capsule and the back of the box. I move the whole gun along the same line I aimed down. I ease across the limit over 8 cm and round off the change between the two ends of the capsule as I aim through horizontal.
+In `Aim` I project the live capsule's centre line onto the aim direction. I keep the rounded change between the two ends as I aim through horizontal. That adds up to 1 cm to the gap. `Reach` gives `Gun.pullTrigger` the distance to the first point where the back of the box clears that limit. If the tip's already clear, I use it as is.
 
-I use the same pose for both eyes and before `Gun.pullTrigger` reads the transform. The game still sets the velocity and handles every hit, including [catching my own shot in a fall](STEAM_FRAME.md#shot-clearance).
+When there's a gap I draw the cube at the tip first. I ease it towards the moving shot over four frames. I count frames because one slow update could skip the whole thing. I use a spare renderer with the shot's mesh and material while drawing both eyes. I restore the game's renderer right afterwards. Each shot keeps its own starting point, even if I move my hand or fire again.
+
+The rigidbody stays where the game put it. The game sets the velocity and handles every hit, including [catching my own shot in a fall](STEAM_FRAME.md#shot-clearance). Enemy shots never go through `Gun.pullTrigger`.
 
 ## Menu Pointing
 

@@ -55,11 +55,11 @@ I checked all four edges of each frustum and both depth limits. The pose test co
 
 I ran City 1 (`jumping`) on the PC with the GOG executable and game scripts unchanged. I used a copy with a Unity input adapter for W and mouse clicks. I jumped at 0.70 s and held Jump for 0.15 s. I fired once while accelerating, then every 0.12 s from 0.20 to 2.00 s. The player reached 12 units/s horizontally. The shots travelled at 30. None of the 17 hit me.
 
-I measured 2.25 units from the gun to the shot. At full speed the gap between the box and the capsule varied from 1.424 to 1.652 as the gun moved. I kept [the full offset for the VR limit](VR_ARCHITECTURE.md#keeping-the-gun-clear).
+I measured 2.25 units from the gun to the shot. At full speed the gap between the box and the capsule varied from 1.423 to 1.678 as the gun moved. I kept [the full offset for the VR limit](VR_ARCHITECTURE.md#shot-clearance).
 
 On the Frame I put the simulated hand at (0.10, −0.68, −0.14) relative to the camera anchor. In `de6776d` the shot overlapped the player by 0.276 units along the aim line. The first hit took 5.7 ms. All 16 shots killed me.
 
-I repeated the 16 full-speed shots with the new limit at 120 Hz. I kept the headset tracking live and adjusted the stick for head yaw to follow the same path each time. Each run included a shot on the downhill part of the path and 11 in the air. I got no self-hits in 96 shots. Each spawn matched the rendered tip within 0.00001 units.
+I repeated the 16 full-speed shots at 120 Hz with the gun in my hand (`8c8f635`). I kept the headset tracking live and adjusted the stick for head yaw to follow the same path each time. Each run included a shot on the downhill part of the path and 11 in the air. I got no self-hits in 96 shots. The first drawing of the cube matched the rendered tip within 0.00001 m. I measured each gap at the actual physics spawn.
 
 | Pose | Hand relative to camera anchor (m) | Smallest gap along aim (m) |
 | --- | --- | ---: |
@@ -70,11 +70,17 @@ I repeated the 16 full-speed shots with the new limit at 120 Hz. I kept the head
 | 9° down | (0.16, −0.39, 0.21) | 1.711 |
 | 22° right | (0.20, −0.36, 0.17) | 1.721 |
 
-I also tried the hip position with 7° of downward aim. I held forward and stayed on the ground all the way downhill. In `de6776d` I got 16 self-hits in 16 shots. The first took 6.2 ms. With the new limit I got none in 16 shots. The gap stayed at 1.711.
+I also tried the hip position with 7° of downward aim. I held forward and stayed on the ground all the way downhill. In `de6776d` I got 16 self-hits in 16 shots. The first took 6.2 ms. In `1936f0e` the grip was 1.84 m ahead of the hand along the aim line. Now the grip stayed within 0.004 mm of the hand. I got no self-hits in 16 shots. The gap stayed at 1.711.
+
+I tried scales from 0.18 to 0.60 with the hand 0.40 m forward and 0.23 m to the right, 0.24 m below eye level. At 0.30 the barrel measured about 81 cm end to end. The gun and arms took up about 4.4% of the left eye and left the middle clear. I checked the mesh bounds against the 35 mm near plane in both eyes. I found no overlap in the poses above or the launch captures.
+
+I saved eight consecutive left-eye frames per launch, starting one frame before firing. I angled the low hand up 10° relative to the view so I could see the tip. I measured 1.463 m between the drawing and the physical shot at launch and 0.828 m with my arm extended. Both matched the game's position four frames later. With the hand 2 m forward the tip already cleared the limit. I got the game's own renderer from the first frame.
 
 I moved the hand out and back across the limit in 5 mm steps over 150 frames. The gun moved at most 5 mm per frame. At matching hand positions the two passes agreed within 0.001 mm. I also compared the menu and City 1 with the separate cameras in the same update. All four eye images lined up at zero pixel shift.
 
-In `shooting` I fired once at the nearest DudeGuy. Its collider switched off and it shrank to zero. In `spiraldrop2` I jumped off the left edge and fired down as I passed 25 units/s on the way down. I caught my own shot after 0.310 s in the flat copy and 0.522 s on the Frame. I aimed 67.5° down on the PC and about 70° down in VR. On the Frame I logged the same bullet ID at spawn and at the controller hit. The game reset with `codBullet`.
+In `shooting` I fired once at the nearest DudeGuy. Its collider switched off and it shrank to zero. In `spiraldrop2` I jumped off the left edge and fired down as I passed 25 units/s on the way down. I caught my own shot after 0.526 s on the Frame. I logged the same bullet ID at spawn and at the controller hit. The game reset with `codBullet`. My earlier flat run took 0.310 s at 67.5° down. I aimed about 70° down in VR.
+
+I ran `motion` at 120 Hz on the standard smoke builds of `1936f0e` and `8c8f635`. Over 300 intervals per level I counted 13 reprojections in 900 presents before and none in 900 after. Neither run dropped a present. The new averages ranged from 8.330 to 8.332 ms per frame. The inputs matched but the paths varied. In `hetro` the old run reset and the new one stayed in play. A separate run with the collision probes on had 14 reprojections in 909 presents.
 
 ## Capture a Pair
 
@@ -120,7 +126,7 @@ The title and sign had less than 0.3 px of vertical shift after correcting for t
 
 SteamVR loaded one source for each of the ten stick and button actions. Both focus checks returned 1 and the active mask was `3ff`. The right aim action was active but had no valid physical pose. I supplied a simulated hand at (0.24, −0.24, 0.36) m with 12° of yaw and 3° of downward pitch. I used the same game input and shot code as the normal build.
 
-The first shot spawned at (−29.5596, −9.6930, 30.6338), 0.405 m from the hand. The game's rigidbody velocity was (−6.2288, −1.5701, −29.3042). That matches 30 times the aim direction and differs from the headset direction by 15.16°.
+In that earlier build at 0.18 scale, the first shot spawned at (−29.5596, −9.6930, 30.6338), 0.405 m from the hand. The game's rigidbody velocity was (−6.2288, −1.5701, −29.3042). That matches 30 times the aim direction and differs from the headset direction by 15.16°.
 
 The test went through the main menu and World 1 intro to `jumping`. Holding the right stick for 13 updates gave one 30° turn. Forward movement covered 4.372 units along that heading. A raised the player from Y −10.571 to −7.580. The clock stayed at 2.904054 and the position stayed fixed between updates 250 and 290 while paused. Menu resumed play. After a restart the left trigger raised the player from Y −10.339 to −6.336.
 
