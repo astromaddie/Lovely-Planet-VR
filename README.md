@@ -51,7 +51,7 @@ Launch the shortcut from Steam. Press A or the right trigger to skip the intro. 
 | Right controller | Point | Aim |
 | Right trigger | Select | Fire once per press or advance the scorecard |
 | Left stick | Change selection | Move relative to where you're looking |
-| Right stick | | Turn 45° left or right |
+| Right stick | | Turn 90° left or right |
 | A | Select | Jump or advance the scorecard |
 | Left trigger | | Jump |
 | B or Menu | Back | Pause or resume |

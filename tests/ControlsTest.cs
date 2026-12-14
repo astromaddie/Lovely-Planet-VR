@@ -63,15 +63,15 @@ class ControlsTest
         var snap = new SnapTurn();
         Expect(snap.Step(1, false), 0);
         Expect(snap.Step(.65f, true), 0);
-        Expect(snap.Step(1, true), 45);
+        Expect(snap.Step(1, true), 90);
         for (int i = 0; i < 12; ++i) Expect(snap.Step(1, true), 0);
         Expect(snap.Step(.3f, true), 0);
         Expect(snap.Step(-1, true), 0);
         Expect(snap.Step(-.29f, true), 0);
-        Expect(snap.Step(-.8f, true), -45);
+        Expect(snap.Step(-.8f, true), -90);
         Expect(snap.Step(0, false), 0);
-        Expect(snap.Step(1, true), 45);
-        Console.WriteLine("Snap turn passed (+45, hold, neutral, -45, pause)");
+        Expect(snap.Step(1, true), 90);
+        Console.WriteLine("Snap turn passed (+90, hold, neutral, -90, pause)");
         var hit = new MenuHit();
         Expect(hit.Test(0, 0, -1, 1, 0, 0, 1, 1, 0) ? 1 : 0, 0); // parallel
         Expect(hit.Test(0, 0, 1, 0, 0, 1, 1, 1, 0) ? 1 : 0, 0); // behind
