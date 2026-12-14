@@ -227,7 +227,7 @@ public sealed partial class FrameVR
     }
 
     static bool returning;
-    static float holdStart;
+    static float holdStart, runStart;
     static int backCount;
     static void ControlInput()
     {
@@ -273,7 +273,20 @@ public sealed partial class FrameVR
         if(tick==275) holdStart=Time.realtimeSinceStartup;
         if(tick==260 || tick==450) buttons=Menu;
         if(tick>=275 && tick<435) buttons=View;
-        if(tick==470) buttons=Restart;
+        // City 1 goes straight back into play. Its start time changes
+        // on reset even though the scene clock and game state carry on.
+        if(tick==470)
+        {
+            runStart=LevelManagerScript.currentTime;
+            buttons=Restart;
+        }
+        if(tick==471)
+        {
+            float start=LevelManagerScript.currentTime;
+            if(start<=runStart || Time.timeSinceLevelLoad-start>.1f)
+                Debug.LogError("Controls X failed to restart");
+            else Debug.Log("Controls X reset start time from "+runStart+" to "+start);
+        }
         if(tick==605 || tick==630) buttons=View;
         if(tick==630) returning=true;
         if(tick>=230 && tick%10==1)

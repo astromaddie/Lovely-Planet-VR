@@ -55,6 +55,18 @@ The controls test checks a held 90° turn and the neutral threshold. It also che
 
 I checked all four edges of each frustum and both depth limits. The pose test covers 361 yaw angles including the half turns. The input test calls the production poll with simulated actions and checks the seated aim transform, wrist roll, loss of tracking and rearming after focus changes.
 
+## Frame Controls
+
+I used `controls` in `test.once` with the smoke build. For the stereo check I added `capture.once`. I launched from Steam at 120 Hz. I checked the binding table in `lp-vr.log` at poll 300. Both sticks and all seven buttons were active (`1ff`). Each had one source. I got the right aim pose binding and one output per hand. The left bumper had no binding.
+
+I scripted button states after the SteamVR poll. X opened Options twice. B closed it the first time. The second time it stayed open while I held View for ten updates and closed when I let go.
+
+In City 1, B left the clock running. Menu stopped it at 2.572174. I held View through the one second mark. I got one recentre and SteamVR returned 0 for both buzzes. The Back count stayed at two through release and the clock stayed put until Menu resumed the run. Two short taps on View took me back to the main menu.
+
+City 1 goes straight into play on restart. I ran the script again without captures and checked the game's start time on either side of X. It changed from 0 to 2.364316 seconds.
+
+In the capture run I got 1,292 tracked pairs with no failed submissions. I compared each eye with the separate camera on the same update in the menu and City 1. All four matched at zero pixel shift. The largest mean absolute channel difference was 0.000351 on a 0 to 255 scale. I exclude readback runs from timing.
+
 ## Arm Checks
 
 I used the smoke build with `sweep` in `test.once`. In City 1 I moved the hand from 69 cm right of centre to 69 cm left and back again. I turned 45° on update 160 and recentred on 280. I looked for `Arm sweep finished at 340` in `lp-unity.log` with no `Arm sweep failed` lines. The check reads the mesh back after each stretch.
