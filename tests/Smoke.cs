@@ -182,6 +182,9 @@ public sealed partial class FrameVR
         if(!testing) return;
         buttons=0;
         x=y=turn=0;
+        // A live controller pointing away from Skip would swallow the
+        // scripted click. Only use the hand where the script places it.
+        tracking=false;
         if(scene=="introscene" && tick==60) buttons=Select;
         if(mode=="bench" || mode=="profile" || mode=="capture" || mode=="motion") { TimingInput(); return; }
         if(mode=="pointer") { PointerInput(); return; }
