@@ -36,6 +36,8 @@ app=steam.app.3368253544
 ## Host Checks
 
 ```sh
+ssh frame 'cat /opt/steamvr/drivers/frame_controller/resources/input/frame_controller_profile.json' > "$OUT/profile.json"
+python3 tests/bindings.py "$OUT/LovelyPlanetVR" "$OUT/profile.json"
 sh build.sh "$OUT/native"
 clang -Wall -Werror test_pose.c -lm -o "$OUT/test_pose"
 "$OUT/test_pose"
@@ -47,7 +49,9 @@ gcc -std=c11 -O1 -Wall -Werror -fsanitize=address,undefined stereo/test_instance
 "$OUT/test_instanced"
 ```
 
-The controls test checks a held 45° turn and the neutral threshold. It also checks the nearest menu hit and rejects rays outside the label, behind it or parallel to it. The stereo test rewrites a small vertex shader and checks both eye transforms and the clip plane.
+I check every source against the Frame profile and check for duplicate labels. The controls test covers a View tap, the one second boundary and release after a hold. I also check focus loss during a hold and B during a run.
+
+The controls test checks a held 90° turn and the neutral threshold. It also checks the nearest menu hit and rejects rays outside the label, behind it or parallel to it. The stereo test rewrites a small vertex shader and checks both eye transforms and the clip plane.
 
 I checked all four edges of each frustum and both depth limits. The pose test covers 361 yaw angles including the half turns. The input test calls the production poll with simulated actions and checks the seated aim transform, wrist roll, loss of tracking and rearming after focus changes.
 

@@ -115,9 +115,9 @@ public sealed partial class FrameVR
 
     bool ReferencePair()
     {
-        if(mode!="capture" && mode!="pointer") return false;
+        if(mode!="capture" && mode!="pointer" && mode!="controls") return false;
         if(scene=="mainmenu") return tick==180 || (mode=="pointer" && tick==345);
-        return mode=="capture" && level && LevelManagerScript.gameState==GameState.gsPlaying && playFrames==119;
+        return (mode=="capture" || mode=="controls") && level && LevelManagerScript.gameState==GameState.gsPlaying && playFrames==119;
     }
 
     static int TimingScene()
@@ -189,7 +189,7 @@ public sealed partial class FrameVR
         direction=q*Vector3.forward;
         up=q*Vector3.up;
         if(tick==160) turn=1;
-        if(tick==280) buttons=Center;
+        if(tick==280) Recenter();
         if(tick==341) Application.Quit();
     }
 
@@ -226,6 +226,61 @@ public sealed partial class FrameVR
         if(++sweepFrames==241) Debug.Log("Arm sweep finished at "+tick);
     }
 
+    static bool returning;
+    static float holdStart;
+    static int backCount;
+    static void ControlInput()
+    {
+        if((pressed & Back)!=0) backCount++;
+        if((pressed & Center)!=0)
+            Debug.Log("Controls recentred after "+(Time.realtimeSinceStartup-holdStart)+" s");
+        if(age>1600) Application.Quit();
+        if(scene=="mainmenu" && instance.menu)
+        {
+            if(returning)
+            {
+                Debug.Log("Controls returned to main menu");
+                Application.Quit();
+                return;
+            }
+            var m=instance.menu;
+            if(tick==20) m.switchToMenu("world",0);
+            if(tick==200 || tick==400) buttons=Restart;
+            if(tick==300) buttons=Back;
+            if(tick>=500 && tick<510) buttons=View;
+            if(tick==290 || tick==360 || tick==490 || tick==505 || tick==570)
+                Debug.Log("Controls "+tick+" options="+m.OptionsMenu.gameObject.activeInHierarchy);
+            if(tick==600)
+            {
+                GameManagerScript.currentWorld="city";
+                GameManagerScript.loadLevel("jumping");
+            }
+        }
+        if(!level) return;
+        tracking=true;
+        hand=new Vector3(.24f,-.24f,.36f);
+        direction=Vector3.forward;
+        up=Vector3.up;
+        if(tick==45 || tick==100 || tick==515 || tick==560) buttons=Fire;
+        if(tick==240) buttons=Back;
+        if(tick==250)
+        {
+            // A physical press with no source produces no action bits.
+            if(File.ReadAllText("lp_frame.json").Contains("/input/bumper"))
+                Debug.LogError("Unexpected bumper binding");
+            else Debug.Log("Controls left bumper unbound");
+        }
+        if(tick==275) holdStart=Time.realtimeSinceStartup;
+        if(tick==260 || tick==450) buttons=Menu;
+        if(tick>=275 && tick<435) buttons=View;
+        if(tick==470) buttons=Restart;
+        if(tick==605 || tick==630) buttons=View;
+        if(tick==630) returning=true;
+        if(tick>=230 && tick%10==1)
+            Debug.Log("Controls "+tick+" "+LevelManagerScript.gameState+" pause="+paused+
+                      " time="+Time.timeSinceLevelLoad+" previous events="+pressed+" backs="+backCount);
+    }
+
     static void TestInput()
     {
         if(age++==0 && File.Exists("test.once"))
@@ -241,6 +296,7 @@ public sealed partial class FrameVR
         // scripted click. Only use the hand where the script places it.
         tracking=false;
         if(scene=="introscene" && tick==60) buttons=Select;
+        if(mode=="controls") { ControlInput(); return; }
         if(mode=="sweep") { SweepInput(); return; }
         if(mode=="bench" || mode=="profile" || mode=="capture" || mode=="motion") { TimingInput(); return; }
         if(mode=="pointer") { PointerInput(); return; }
@@ -262,9 +318,8 @@ public sealed partial class FrameVR
             if(tick>=160 && tick<173) turn=1;
             if(tick>=175 && tick<210) y=1;
             if(tick==210 || tick==211) buttons=Select;
-            if(tick==238) buttons=Back;
+            if(tick==238) buttons=Menu;
             if(tick==290) buttons=Menu;
-            if(tick==358) buttons=Center;
             if(tick==420) buttons=Restart;
             if(tick==460 || tick==461) buttons=Jump;
             if(tick%20==10)

@@ -9,7 +9,7 @@ public sealed partial class FrameVR : MonoBehaviour
     const string Lib = "LPBridge";
     const CallingConvention C = CallingConvention.Cdecl;
     const int Size = 1728, Front = 1 << 12;
-    const int Select=1, Back=2, Restart=4, Jump=8, Fire=16, Center=32, Menu=64, View=128;
+    static ButtonInput input;
     const float Near=.035f;
     const float GunScale = .30f;
     const float Tip = GunClearance.FlatReach * GunScale;
@@ -23,7 +23,7 @@ public sealed partial class FrameVR : MonoBehaviour
     [DllImport(Lib, CallingConvention=C)] static extern int SetEye(int i, IntPtr texture, float scale);
     [DllImport(Lib, CallingConvention=C)] static extern void UnityRenderEvent(int id);
     [DllImport(Lib, CallingConvention=C)] static extern void Recenter();
-    [DllImport(Lib, CallingConvention=C)] static extern int FrameRead(out float x, out float y, out float dx, out float dy);
+    [DllImport(Lib, CallingConvention=C)] static extern int FrameRead(out float x, out float y, out float dx, out float dy, out int viewAvailable);
     [DllImport(Lib, CallingConvention=C)] static extern int FrameAim(out Vector3 p, out Vector3 d, out Vector3 up);
     [DllImport(Lib, CallingConvention=C)] static extern int FrameQuitRequested();
     [DllImport(Lib, CallingConvention=C)] static extern void CaptureScene(int level);
@@ -171,15 +171,16 @@ public sealed partial class FrameVR : MonoBehaviour
         ReadHead(out head);
         Reflect(ref head);
         float vertical;
-        int old=buttons;
-        buttons=FrameRead(out x,out y,out turn,out vertical);
+        int viewAvailable;
+        buttons=FrameRead(out x,out y,out turn,out vertical,out viewAvailable);
         tracking=FrameAim(out hand,out direction,out up)!=0;
 #if LP_TEST
         TestInput();
+        if(testing) viewAvailable=1;
 #endif
-        pressed=buttons & ~old;
+        pressed=input.Step(buttons,viewAvailable!=0,Time.realtimeSinceStartup,level,paused);
         if ((pressed & Center)!=0) Recenter();
-        if (level && (pressed & (Menu|Back))!=0) Pause(!paused);
+        if ((pressed & Menu)!=0) Pause(!paused);
 
         heading+=snap.Step(turn,level && !paused);
         nav=0;
@@ -204,7 +205,7 @@ public sealed partial class FrameVR : MonoBehaviour
         return Down(Select|Fire);
     }
     public static bool GetJumpKey() { Poll(); return !paused && (buttons & (Select|Jump))!=0; }
-    public static bool GetBackKeyUp() { Poll(); return Down(level ? View : Back|Menu|View); }
+    public static bool GetBackKeyUp() { Poll(); return Down(Back); }
     public static bool GetRestartKeyUp()
     {
         return Down(Restart) && !paused && LevelManagerScript.gameState!=GameState.gsReady;
@@ -217,7 +218,7 @@ public sealed partial class FrameVR : MonoBehaviour
     public static bool GetRightKeyUp() { Poll(); return nav==1; }
     public static bool GetUpKeyUp() { Poll(); return nav==2; }
     public static bool GetDownKeyUp() { Poll(); return nav==-2; }
-    public static bool Intro(string key) { return Down(Select|Fire|Menu|Back); }
+    public static bool Intro(string key) { return Down(Select|Fire|Back); }
     // Ignore emulated joystick and mouse axes. SteamVR owns both sticks.
     public static float Axis(string axis) { return 0; }
     public static void ResetTurn() { heading=0; }

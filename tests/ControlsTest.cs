@@ -59,6 +59,28 @@ class ControlsTest
 
     static void Main()
     {
+        var input = new FrameVR.ButtonInput();
+        Expect(input.Step(64, true, 0, false, false), 0);
+        Expect(input.Step(0, true, .999f, false, false), FrameVR.Back);
+        Expect(input.Step(64, true, 2, true, true), 0);
+        Expect(input.Step(64, true, 2.99f, true, true), 0);
+        Expect(input.Step(64, true, 3, true, true), FrameVR.Center);
+        Expect(input.Step(64, true, 4, true, true), 0);
+        Expect(input.Step(0, true, 5, true, true), 0);
+        Expect(input.Step(64, true, 6, true, false), 0);
+        Expect(input.Step(0, true, 7, true, false), FrameVR.Center);
+        Expect(input.Step(64, true, 8, false, false), 0);
+        Expect(input.Step(0, false, 8.5f, false, false), 0);
+        Expect(input.Step(0, true, 10, false, false), 0);
+        Expect(input.Step(2, true, 11, true, false), 0);
+        Expect(input.Step(0, true, 12, true, false), 0);
+        Expect(input.Step(2, true, 13, false, false), FrameVR.Back);
+        Expect(input.Step(32, true, 14, true, false), FrameVR.Menu);
+        Expect(input.Step(32, true, 15, true, true), 0);
+        Expect(input.Step(2, true, 16, true, true), FrameVR.Menu);
+        Expect(input.Step(64, true, 17, true, false), 0);
+        Expect(input.Step(0, true, 17.2f, true, false), FrameVR.Back);
+        Console.WriteLine("View tap, hold, release, focus loss and B/Menu routing passed");
         CheckClearance();
         var snap = new SnapTurn();
         Expect(snap.Step(1, false), 0);

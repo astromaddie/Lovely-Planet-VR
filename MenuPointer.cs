@@ -201,7 +201,7 @@ public sealed partial class FrameVR
             case Action.Scroll: nav=hit.index; break;
             case Action.Options: case Action.Look: case Action.Retry: pressed|=Restart; break;
             case Action.Back: pressed|=Back; break;
-            case Action.Home: pressed|=View; break;
+            case Action.Home: pressed|=Back; break;
             case Action.Resume: Pause(false); pointing=false; caption=null; break;
         }
         Debug.Log("LPVR pointed "+scene+" "+action+" index="+hit.index+" at "+ray.GetPoint(hit.distance).ToString("F3"));

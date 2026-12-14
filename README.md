@@ -54,10 +54,16 @@ Launch the shortcut from Steam. Press A or the right trigger to skip the intro. 
 | Right stick | | Turn 90° left or right |
 | A | Select | Jump or advance the scorecard |
 | Left trigger | | Jump |
-| B or Menu | Back | Pause or resume |
-| Left bumper | Recentre | Recentre |
+| B | Back | |
 | X | Options | Restart, or look ahead at the ready screen |
-| View | Back | Return to the menu. Press twice during a run |
+| Right Menu | Resume from pause | Pause or resume |
+| Left View, tap | Back | Back. Tap twice during a run to return to the main menu |
+| Left View, hold for 1 second | Recentre | Recentre |
+| Left bumper | Unassigned | Unassigned |
+
+Lovely Planet doesn't have a pause menu. I added Resume. While paused, you can also go back to the game with B or a tap on View. To leave a run, resume first and tap View twice. That's the game's own Back shortcut.
+
+Hold View until both controllers buzz. Letting go after the buzz won't send Back.
 
 Point at the island name and press A or the right trigger when the blue dot shows up. I move the selection on the click so the islands stay put while you aim. Move the left stick to switch back to the game's cursor. Move your right hand to get the ray back.
 

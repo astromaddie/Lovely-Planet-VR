@@ -72,6 +72,14 @@ When there's a gap I draw the cube at the tip first. I ease it towards the movin
 
 The rigidbody stays where the game put it. The game sets the velocity and handles every hit, including [catching my own shot in a fall](STEAM_FRAME.md#shot-clearance). Enemy shots never go through `Gun.pullTrigger`.
 
+## Menu and View
+
+I use Menu to toggle pause. B only goes back in menus. On the pause screen, Back resumes the game. The scorecard's Main Menu link sends Back directly.
+
+I time View with Unity's real time so it still works while the game clock's stopped. A short press sends Back on release. At one second I recentre and send an 80 ms pulse at 0.6 amplitude to each hand. I drop the pending tap if SteamVR loses focus or the View action goes inactive. The bridge waits for a release before it'll accept another press.
+
+I kept the game's double press because the pause screen only offers Resume. During a run, `FPSInputController.Update` asks `Gun.backButtonPressed` before it calls `LevelManagerScript.toMainMenu`. The first tap sets the timer to 6. It counts down by 4 per second and the second tap has to land above 1. That gives you about 1.25 seconds. On the ready and result screens the game goes straight back.
+
 ## Menu Pointing
 
 I kept the aim pose and stick handoff from my AaAaAA mod. Here the menu lives in the scene. I test the ray against each active island label in the current menu and against the individual rotated rows on the options board. The hit test includes the same offset I use to draw the board. The nearest hit wins.

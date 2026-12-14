@@ -2,7 +2,7 @@
 #define ACTION(name) "/actions/game/in/" #name
 static char *const paths[] = {
     ACTION(move), ACTION(turn), ACTION(select), ACTION(cancel), ACTION(restart),
-    ACTION(jump), ACTION(fire), ACTION(center),
+    ACTION(jump), ACTION(fire),
     ACTION(start), ACTION(back)
 };
 #undef ACTION
@@ -10,7 +10,8 @@ enum { Actions = sizeof(paths)/sizeof(paths[0]) };
 static struct VR_IVRInput_FnTable *input;
 static VRActiveActionSet_t gameSet;
 static VRActionHandle_t handles[Actions];
-static VRActionHandle_t aim;
+static VRActionHandle_t aim, buzz[2];
+static char *const outputs[] = {"/actions/game/out/left", "/actions/game/out/right"};
 static int canAim;
 static unsigned armed, polls, lastActive, seen;
 IMPORT char *_fullpath(char *,const char *,unsigned);
@@ -19,7 +20,7 @@ static void initControls(void) {
     EVRInitError err=0;
     char manifest[1024];
     input=VR_GetGenericInterface("FnTable:IVRInput_010",&err);
-    aim=canAim=0;
+    aim=buzz[0]=buzz[1]=canAim=0;
     armed=polls=lastActive=seen=0;
     if(!input || !_fullpath(manifest,"lp_actions.json",sizeof(manifest))) {
         LOG("Frame input unavailable %d\n",err);
@@ -32,7 +33,27 @@ static void initControls(void) {
         rc=input->GetActionHandle(paths[i],&handles[i]);
     LOG("Frame actions %s result %d\n",manifest,rc);
     if(rc) input=0;
-    else if(input->GetActionHandle("/actions/game/in/aim",&aim)) aim=0;
+    else {
+        if(input->GetActionHandle("/actions/game/in/aim",&aim)) aim=0;
+        for(int i=0;i<2;i++)
+            if(input->GetActionHandle(outputs[i],&buzz[i])) buzz[i]=0;
+    }
+}
+
+static void systemBuzz(void) {
+    if(!input) return;
+    for(int i=0;i<2;i++) {
+        int rc=buzz[i] ? input->TriggerHapticVibrationAction(buzz[i],0,.080f,150,.6f,0) : -1;
+        LOG("Recentre %s 0.6 80ms result %d\n",outputs[i],rc);
+    }
+}
+
+static void logBinding(const char *path,VRActionHandle_t handle) {
+    InputBindingInfo_t info={0};
+    uint32_t count=0;
+    int e=input->GetActionBindingInfo(handle,&info,sizeof(info),1,&count);
+    LOG("binding %s %d count %u %s %s\n",path,e,count,
+        info.rchDevicePathName,info.rchInputPathName);
 }
 
 static float axis(float v) {
@@ -41,7 +62,8 @@ static float axis(float v) {
     return 0;
 }
 
-API int FrameRead(float *x,float *y,float *dx,float *dy) {
+API int FrameRead(float *x,float *y,float *dx,float *dy,int *viewAvailable) {
+    *viewAvailable=0;
     canAim=0;
     *x=*y=*dx=*dy=0;
     if(!compositor || !input) return 0;
@@ -79,18 +101,16 @@ API int FrameRead(float *x,float *y,float *dx,float *dy) {
         }
     }
     armed&=active;
+    // An inactive View is a cancellation, never a button release.
+    *viewAvailable=!!(armed & (1u<<(Actions-1)));
     if(polls==1 || polls==300 || lastActive!=active) {
         LOG("Frame poll %u update %d focus %d active %03x\n",polls,rc,focus,active);
         lastActive=active;
     }
     if(polls==300) {
-        for(unsigned i=0;i<Actions;i++) {
-            InputBindingInfo_t info={0};
-            uint32_t count=0;
-            int e=input->GetActionBindingInfo(handles[i],&info,sizeof(info),1,&count);
-            LOG("binding %s %d count %u %s %s\n",paths[i],e,count,
-                info.rchDevicePathName,info.rchInputPathName);
-        }
+        for(unsigned i=0;i<Actions;i++) logBinding(paths[i],handles[i]);
+        logBinding("/actions/game/in/aim",aim);
+        for(int i=0;i<2;i++) logBinding(outputs[i],buzz[i]);
     }
     return pressed;
 }

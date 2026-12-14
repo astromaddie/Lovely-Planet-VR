@@ -117,7 +117,7 @@ API void ReadEye(int index,int eye,Pose *out,Projection *projection,float nearZ,
     *projection=perspective(fov[eye],nearZ,farZ);
 }
 
-API void Recenter(void) { recenter=1; }
+API void Recenter(void) { recenter=1; systemBuzz(); }
 API int Ready(void) { return compositor!=0; }
 
 static int diagnostic,captureMenu,captureLevel;

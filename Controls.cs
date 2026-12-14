@@ -69,3 +69,44 @@ internal struct MenuHit
         return true;
     }
 }
+
+public sealed partial class FrameVR
+{
+    // Raw button order matches frame_input.h. Center is an event only.
+    internal const int Select=1, Back=2, Restart=4, Jump=8, Fire=16, Menu=32, View=64, Center=128;
+
+    internal struct ButtonInput
+    {
+        int previous;
+        float started;
+        bool pending;
+
+        public int Step(int buttons, bool viewAvailable, float now, bool level, bool paused)
+        {
+            int edges = buttons & ~previous;
+            previous = buttons;
+            int result = edges & (Select | Restart | Jump | Fire);
+            bool back = (edges & Back) != 0 && (!level || paused);
+
+            if (!viewAvailable) pending = false;
+            else if ((edges & View) != 0)
+            {
+                pending = true;
+                started = now;
+            }
+            if (pending && now - started >= 1)
+            {
+                pending = false;
+                result |= Center;
+            }
+            if (pending && (buttons & View) == 0)
+            {
+                pending = false;
+                back = true;
+            }
+
+            if (level && ((edges & Menu) != 0 || (paused && back))) return result | Menu;
+            return back ? result | Back : result;
+        }
+    }
+}

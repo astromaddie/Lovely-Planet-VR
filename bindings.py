@@ -7,13 +7,12 @@ controls = [
     ("move", "left", "thumbstick", "Move"),
     ("turn", "right", "thumbstick", "Snap Turn"),
     ("select", "right", "a", "Jump or Select"),
-    ("cancel", "right", "b", "Pause or Back"),
-    ("restart", "right", "x", "Restart"),
+    ("cancel", "right", "b", "Back"),
+    ("restart", "right", "x", "Restart or Options"),
     ("jump", "left", "trigger", "Jump"),
     ("fire", "right", "trigger", "Fire / Select"),
-    ("center", "left", "bumper", "Recenter"),
     ("start", "right", "menu", "Pause"),
-    ("back", "left", "view", "Main Menu"),
+    ("back", "left", "view", "Back or Recentre"),
 ]
 
 
@@ -36,12 +35,18 @@ def write(folder):
     labels[aim] = "Aim"
     actions.append(dict(name=aim, type="pose", requirement="optional"))
     poses = [dict(output=aim, path="/user/hand/right/pose/openxr_aim")]
+    haptics = []
+    for side in ("left", "right"):
+        path = group + "/out/" + side
+        labels[path] = side.title() + " Recentre Buzz"
+        actions.append(dict(name=path, type="vibration"))
+        haptics.append(dict(output=path, path=f"/user/hand/{side}/output/haptic"))
     filename = "lp_frame.json"
     default = dict(controller_type="frame_controller", binding_url=filename)
     manifest = dict(action_sets=[dict(name=group, usage="leftright")],
                     actions=actions, default_bindings=[default], localization=[labels])
     binding = dict(controller_type="frame_controller", name="Lovely Planet VR",
-                   bindings={group: dict(sources=sources, poses=poses)})
+                   bindings={group: dict(sources=sources, poses=poses, haptics=haptics)})
     for path, data in [("lp_actions.json", manifest), (filename, binding)]:
         (folder / path).write_text(json.dumps(data, indent=2) + "\n")
 

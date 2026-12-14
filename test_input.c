@@ -62,14 +62,23 @@ static EVRInputError digital(VRActionHandle_t id,InputDigitalActionData_t *data,
     data->bState=!!(down&(1u<<(id-2)));
     return 0;
 }
+static int viewAvailable, pulses;
+static EVRInputError vibrate(VRActionHandle_t id,float start,float duration,float frequency,
+                             float amplitude,VRInputValueHandle_t device) {
+    assert(id==30+pulses && start==0 && duration==.08f && amplitude==.6f && !device);
+    pulses++;
+    return 0;
+}
 static int poll(void) {
     memset(result,0,sizeof(result));
-    return FrameRead(result,result+1,result+2,result+3);
+    return FrameRead(result,result+1,result+2,result+3,&viewAvailable);
 }
 int main(void) {
     struct VR_IVRInput_FnTable table={.UpdateActionState=update,
         .GetAnalogActionData=analog,.GetDigitalActionData=digital};
     table.GetPoseActionDataForNextFrame=getAim;
+    table.TriggerHapticVibrationAction=vibrate;
+    buzz[0]=30; buzz[1]=31;
     aim=22;
     Vec o,d,u;
     input=&table;
@@ -99,12 +108,24 @@ int main(void) {
         }
         sticks[i]=0;
     }
-    for(int i=0;i<8;i++) {
+    systemBuzz();
+    assert(pulses==2);
+    assert(Actions==9 && !strcmp(paths[7],"/actions/game/in/start")
+           && !strcmp(paths[8],"/actions/game/in/back"));
+    for(int i=0;i<7;i++) {
         down=1u<<i;
         assert(poll()==(1<<i));
         down=0;
         assert(!poll());
     }
+    down=64;
+    assert(poll()==64 && viewAvailable);
+    focused=false;
+    assert(!poll() && !viewAvailable);
+    focused=true;
+    assert(!poll() && !viewAvailable);
+    down=0;
+    assert(!poll() && viewAvailable);
     down=1;
     sticks[2]=1;
     focused=false;
@@ -120,6 +141,6 @@ int main(void) {
     assert(poll()==1 && result[2]==1);
     assert(poll()==1 && FrameAim(&o,&d,&u)==1);
     sticks[2]=0;
-    assert(FrameRead(result,result+1,result+2,result+3)==1 && result[2]==0);
+    assert(FrameRead(result,result+1,result+2,result+3,&viewAvailable)==1 && result[2]==0);
     puts("Frame axes, button masks, aim tracking and focus rearming passed");
 }
