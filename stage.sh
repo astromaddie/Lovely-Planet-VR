@@ -22,15 +22,23 @@ if [ "${3:-}" = --smoke ]; then
 else
     set --
 fi
+if [ "${LP_DUAL:-0}" != 1 ]; then
+    sh "$src/stereo/build.sh" "$work"
+    set -- -define:LP_STEREO "$@"
+fi
 mcs -noconfig -nostdlib -target:library -r:"$d/mscorlib.dll" -r:"$d/System.dll" \
     -r:"$d/UnityEngine.dll" -r:"$d/Assembly-UnityScript.dll" \
     -r:"$d/Boo.Lang.dll" -r:"$d/UnityScript.Lang.dll" \
-    -out:"$work/FrameVR.dll" "$src/FrameVR.cs" "$src/Controls.cs" "$src/MenuPointer.cs" "$@"
+    -out:"$work/FrameVR.dll" "$src/FrameVR.cs" "$src/Controls.cs" "$src/MenuPointer.cs" "$src/stereo/SinglePass.cs" "$@"
 mono "$work/Patch.exe" "$d/Assembly-UnityScript.dll" "$work/FrameVR.dll" "$work/patched.dll"
 mkdir "$dest"
 cp -R "$game/LovelyPlanet_Data" "$dest/"
 cp "$game/LovelyPlanet.exe" "$work/openvr_api.dll" "$dest/"
 cp "$work/LPBridge.dll" "$dest/LovelyPlanet_Data/Plugins/"
+if test -f "$work/LPStereo.dll"; then
+    cp "$work/LPStereo.dll" "$dest/LovelyPlanet_Data/Plugins/"
+    cp "$work/d3d11.dll" "$dest/"
+fi
 cp "$work/FrameVR.dll" "$dest/LovelyPlanet_Data/Managed/"
 cp "$work/patched.dll" "$dest/LovelyPlanet_Data/Managed/Assembly-UnityScript.dll"
 python3 "$src/bindings.py" "$dest"

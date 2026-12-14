@@ -9,6 +9,7 @@ public sealed partial class FrameVR : MonoBehaviour
     const CallingConvention C = CallingConvention.Cdecl;
     const int Size = 1728, Front = 1 << 12;
     const int Select=1, Back=2, Restart=4, Jump=8, Fire=16, Center=32, Menu=64, View=128;
+    const float Near=.035f;
     const float GunScale = .18f;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -109,6 +110,7 @@ public sealed partial class FrameVR : MonoBehaviour
         gun=null;
         level=false;
         scene=Application.loadedLevelName;
+        grass=null;
         menu=null;
         stickControl=false;
         if(scene=="mainmenu") menu=FindObjectOfType(typeof(MainMenuScript)) as MainMenuScript;
@@ -140,7 +142,7 @@ public sealed partial class FrameVR : MonoBehaviour
         for(int i=0;i<2;i++)
         {
             Matrix4x4 m;
-            ReadEye(frame,i,out eyes[i],out m,.035f,2200);
+            ReadEye(frame,i,out eyes[i],out m,Near,2200);
             Reflect(ref eyes[i]);
             projections[i]=m.transpose;
         }
@@ -278,12 +280,101 @@ public sealed partial class FrameVR : MonoBehaviour
         shadow.transform.position=label.transform.position+facing*new Vector3(.004f,-.005f,.001f);
     }
 
+    // Unity otherwise draws a third world view and a third foreground pass
+    // before WaitForEndOfFrame. Leave the cameras enabled for Camera.main.
+    readonly Camera[] desktop=new Camera[4];
+    readonly int[] masks=new int[4];
+    int masked;
+
+    // Each blade normally searches for Camera.main every update. Their
+    // roots are static. Share the search and keep the game's LookAt target.
+    Transform[] grass;
+    Vector3 lastGrass;
+    bool faced;
+
+    void PrepareScenery()
+    {
+        var objects=FindObjectsOfType(typeof(GrassScript));
+        grass=new Transform[objects.Length];
+        for(int i=0;i<objects.Length;i++)
+        {
+            var g=(GrassScript)objects[i];
+            if(!g.enabled) continue;
+            grass[i]=g.transform;
+            g.enabled=false;
+        }
+        faced=false;
+        if(scene!="mainmenu") return;
+        // Leave scripted and animated pieces independent, including children
+        // of moving objects. Only batch the fixed scenery under the islands.
+        var scenery=new System.Collections.Generic.List<GameObject>();
+        foreach(MeshFilter item in FindObjectsOfType(typeof(MeshFilter)))
+        {
+            var t=item.transform;
+            if(!t.root.name.EndsWith("Scenery") || !item.renderer || !item.renderer.enabled) continue;
+            while(t && !t.GetComponent<MonoBehaviour>() && !t.animation && !t.rigidbody) t=t.parent;
+            if(!t) scenery.Add(item.gameObject);
+        }
+        if(scenery.Count>1) StaticBatchingUtility.Combine(scenery.ToArray(),null);
+    }
+
+    void LateUpdate()
+    {
+        if(!source || (!level && scene!="mainmenu")) return;
+        if(grass==null) PrepareScenery();
+        Vector3 cameraPosition=source.transform.position;
+        if(!faced || lastGrass!=cameraPosition)
+        {
+            for(int i=0;i<grass.Length;i++)
+                if(grass[i]) grass[i].LookAt(cameraPosition);
+            lastGrass=cameraPosition;
+            faced=true;
+        }
+        if(masked!=0 || Camera.allCamerasCount>desktop.Length) return;
+        int count=Camera.GetAllCameras(desktop);
+        for(int i=0;i<count;i++)
+        {
+            var c=desktop[i];
+            if(c.targetTexture) continue;
+            desktop[masked]=c;
+            masks[masked++]=c.cullingMask;
+            c.cullingMask=0;
+        }
+    }
+
+    void RestoreCameras()
+    {
+        while(masked>0)
+        {
+            int i=--masked;
+            if(desktop[i]) desktop[i].cullingMask=masks[i];
+        }
+    }
+
+    bool combined;
+    void Mirror()
+    {
+        float aspect=(float)Screen.width/Screen.height;
+        float w=Mathf.Min(1,aspect), h=Mathf.Min(1,1/aspect);
+        GL.PushMatrix();
+        try
+        {
+            GL.LoadPixelMatrix(0,1,1,0);
+            float scale=combined ? .5f : 1;
+            Graphics.DrawTexture(new Rect(0,0,1,1),combined ? wide : targets[0],
+                new Rect((.5f-.5f*w)*scale,.5f-.5f*h,w*scale,h),0,0,0,0);
+        }
+        finally { GL.PopMatrix(); }
+    }
+
     void Render()
     {
+        bool mirror=masked>0;
+        RestoreCameras();
         Poll();
         if (!source) return;
 #if LP_TEST
-        Benchmark(0,level ? 2 : scene=="mainmenu" ? 1 : 0,tick);
+        Benchmark(0,TimingScene(),tick);
 #endif
         if (QualitySettings.vSyncCount!=0) QualitySettings.vSyncCount=0;
         if (Application.targetFrameRate!=-1) Application.targetFrameRate=-1;
@@ -298,7 +389,7 @@ public sealed partial class FrameVR : MonoBehaviour
         view.CopyFrom(source);
         view.enabled=false;
         gui.enabled=scene=="introscene";
-        view.nearClipPlane=.035f;
+        view.nearClipPlane=Near;
         view.farClipPlane=2200;
         view.rect=new Rect(0,0,1,1);
         try
@@ -344,15 +435,29 @@ public sealed partial class FrameVR : MonoBehaviour
             CaptureScene(1);
         if(scene=="mainmenu" && tick==180) CaptureScene(0);
         UnityRenderEvent(1);
+        if(mirror) Mirror();
     }
 
     void DrawEyes(Vector3 anchor, Quaternion basis)
     {
         int mask=source.cullingMask & ~Front;
+#if LP_TEST
+        Benchmark(1,0,0);
+#endif
+        combined=DrawStereo(anchor,basis,mask);
+        if(!combined) DrawSeparate(anchor,basis,mask,false);
+#if LP_TEST
+        else if(ReferencePair()) DrawSeparate(anchor,basis,mask,true);
+        Benchmark(3,0,0);
+#endif
+    }
+
+    void DrawSeparate(Vector3 anchor,Quaternion basis,int mask,bool reference)
+    {
         for(int i=0;i<2;i++)
         {
 #if LP_TEST
-            Benchmark(1+i,0,0);
+            if(i==1) Benchmark(2,0,0);
 #endif
             RenderTexture target=targets[i];
             view.targetTexture=target;
@@ -369,20 +474,22 @@ public sealed partial class FrameVR : MonoBehaviour
                 view.Render();
             }
             var ptr=target.GetNativeTexturePtr();
+#if LP_TEST
+            if(reference) { CaptureReference(i,ptr,scene=="mainmenu" && tick==180 ? 0 : 1); continue; }
+#endif
             if(ptr!=bound[i] && SetEye(i,ptr,1)!=0) bound[i]=ptr;
         }
-#if LP_TEST
-        Benchmark(3,0,0);
-#endif
     }
 
     void OnApplicationQuit()
     {
+        RestoreCameras();
         StopAllCoroutines();
         Pause(false);
         if(view) view.targetTexture=null;
         RenderTexture.active=null;
         UnityRenderEvent(3);
+        if(wide) wide.Release();
         foreach(var target in targets) if(target) target.Release();
     }
 }

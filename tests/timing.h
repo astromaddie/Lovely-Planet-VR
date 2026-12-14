@@ -9,7 +9,7 @@ enum { MaxRows=2048 };
 typedef struct {
     Counter start, poses, update, left, right, done, submit;
     double utc, gpu[2];
-    int scene, tick, flags;
+    int scene, tick, flags, packed;
     Compositor_CumulativeStats stats;
 } Sample;
 static Sample samples[MaxRows];
@@ -92,6 +92,7 @@ static void endSample(void) {
     if(!recording) return;
     Sample *s=&samples[row];
     QueryPerformanceCounter(&s->submit);
+    s->packed=scales[0]==.5f;
     if(s->tick>0 && s->tick%60==0) {
         Counter utc;
         GetSystemTimeAsFileTime(&utc);
@@ -110,16 +111,16 @@ static void saveSamples(void) {
     double ms=1000.0/freq;
     void *f=fopen("timing.csv","wb");
     if(!f) return;
-    fprintf(f,"pair,scene,tick,end_ms,interval,wait,game,setup,left,right,submit,gpuL,gpuR,utc,presents,dropped,reprojected,flags\n");
+    fprintf(f,"pair,scene,tick,end_ms,interval,wait,game,setup,pass1,pass2,submit,gpu1,gpu2,utc,presents,dropped,reprojected,flags,packed\n");
     for(int i=1;i<=row;i++) {
         Sample *s=&samples[i];
         if(!s->submit || !s->tick) continue;
-        fprintf(f,"%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.6f,%u,%u,%u,%d\n",
+        fprintf(f,"%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.6f,%u,%u,%u,%d,%d\n",
             i,s->scene,s->tick,ms*(s->submit-samples[1].start),i==1 ? 0 : ms*(s->submit-s[-1].submit),
             ms*(s->poses-s->start),i==1 ? 0 : ms*(s->update-s->poses+s->start-s[-1].submit),
             ms*(s->left-s->update),ms*(s->right-s->left),ms*(s->done-s->right),
             ms*(s->submit-s->done),s->gpu[0],s->gpu[1],s->utc,
-            s->stats.m_nNumFramePresents,s->stats.m_nNumDroppedFrames,s->stats.m_nNumReprojectedFrames,s->flags);
+            s->stats.m_nNumFramePresents,s->stats.m_nNumDroppedFrames,s->stats.m_nNumReprojectedFrames,s->flags,s->packed);
     }
     fclose(f);
 }

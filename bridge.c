@@ -142,6 +142,18 @@ static Object *asTexture(Object *source) {
     }
     return texture;
 }
+#ifdef LP_TEST
+API void CaptureReference(int eye,Object *source,int level) {
+    if(!diagnostic) return;
+    Object *tex=asTexture(source);
+    if(!tex) return;
+    VRTextureBounds_t bounds={0,1,1,0};
+    capture(tex,level ? (eye?"ref-right.ppm":"ref-left.ppm")
+                      : (eye?"ref-menu-right.ppm":"ref-menu-left.ppm"),bounds);
+    tex->vt->release(tex);
+}
+#endif
+
 static void releaseTextures(void) {
     for(int i=0;i<2;i++) {
         Object *obj=textures[i];
@@ -184,9 +196,10 @@ API void UnityRenderEvent(int event) {
     int errors[2];
     for(int i=0;i<2;i++) {
         Texture_t t={textures[i],ETextureType_TextureType_DirectX,EColorSpace_ColorSpace_Gamma};
-        // Unity 4 renders D3D11 targets upside down. Use the full viewport.
+        // Flip V for Unity's D3D11 targets. The combined camera uses a
+        // 3456-wide texture, with a full 1728 columns for each eye.
         float s=scales[i];
-        VRTextureBounds_t b={0,1,s,1-s};
+        VRTextureBounds_t b={i*(1-s),1,i*(1-s)+s,0};
         if(diagnostic && captureMenu==1)
             capture(textures[i],i?"menu-right.ppm":"menu-left.ppm",b);
         if(diagnostic && captureLevel==1)

@@ -57,7 +57,10 @@ def cpu_times(path, start, end, period):
 def report(directory):
     with (directory / "timing.csv").open() as stream:
         rows = [{k: float(v) for k, v in row.items()} for row in csv.DictReader(stream)]
-    for scene, name in enumerate(("menu", "plato"), 1):
+    scenes = {1: "menu", 2: "plato"}
+    if any(r["scene"] > 2 for r in rows):
+        scenes = {2: "plato", 3: "bombsquad", 4: "hetro"}
+    for scene, name in scenes.items():
         window = [r for r in rows if r["scene"] == scene and 180 <= r["tick"] <= 480]
         if [r["tick"] for r in window] != list(range(180, 481)):
             raise ValueError(f"Incomplete {name} window")
@@ -65,11 +68,23 @@ def report(directory):
         period = (end["end_ms"] - start["end_ms"]) / 300
         counts = {k: int(end[k] - start[k]) for k in ("presents", "dropped", "reprojected")}
         print(directory, name, f"{period:.3f} ms, {1000/period:.2f} fps", counts)
-        for keys in (("wait", "game", "setup", "left", "right", "submit"), ("gpuL", "gpuR")):
-            selected = [r for r in window[1:] if r[keys[0]] > 0] if keys[0] == "gpuL" else window[1:]
-            if selected:
-                print(f"  {len(selected)} samples, ms",
-                      " ".join(f"{k}={mean(r[k] for r in selected):.3f}" for k in keys))
+        packed = {r.get("packed", 0) for r in window}
+        if len(packed) != 1:
+            raise ValueError("Renderer changed during measurement")
+        passes = ("world", "front") if packed.pop() else ("left", "right")
+        keys = ("wait", "game", "setup", "pass1", "pass2", "submit")
+        labels = ("wait", "game", "setup", *passes, "submit")
+        # Early two-camera logs used eye names for the two passes.
+        old = "left" in start
+        fields = labels if old else keys
+        print("  wall ms", " ".join(f"{label}={mean(r[key] for r in window[1:]):.3f}"
+                                    for label, key in zip(labels, fields)))
+        gpu = ("gpuL", "gpuR") if old else ("gpu1", "gpu2")
+        samples = [r for r in window[1:] if r[gpu[0]] > 0]
+        if samples:
+            print(f"  GPU ms ({len(samples)} samples)",
+                  " ".join(f"{label}={mean(r[key] for r in samples):.3f}"
+                           for label, key in zip(passes, gpu)))
         threads = directory / "threads.csv"
         if threads.exists():
             cpu_times(threads, start["utc"], end["utc"], period)

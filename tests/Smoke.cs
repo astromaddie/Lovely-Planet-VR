@@ -88,6 +88,21 @@ public sealed partial class FrameVR
 
     [DllImport(Lib, CallingConvention=C)] static extern void Benchmark(int stage,int scene,int update);
 
+    [DllImport(Lib, CallingConvention=C)] static extern void CaptureReference(int eye,System.IntPtr texture,int level);
+
+    bool ReferencePair()
+    {
+        if(mode!="capture" && mode!="pointer") return false;
+        if(scene=="mainmenu") return tick==180 || (mode=="pointer" && tick==345);
+        return mode=="capture" && level && LevelManagerScript.gameState==GameState.gsPlaying && playFrames==119;
+    }
+
+    static int TimingScene()
+    {
+        if(!level) return scene=="mainmenu" ? 1 : 0;
+        return scene=="bombsquad" ? 3 : scene=="hetro" ? 4 : 2;
+    }
+
     static void TimingInput()
     {
         if(scene=="mainmenu" && instance.menu)
@@ -95,7 +110,7 @@ public sealed partial class FrameVR
             if(tick==20) instance.menu.switchToMenu("world",0);
             var list=instance.Islands();
             if(list) PointAt(list.getItemPosition(0));
-            if(tick==510)
+            if(tick==(mode=="motion" ? 80 : 510))
             {
                 GameManagerScript.currentWorld="village";
                 GameManagerScript.loadLevel("plato");
@@ -107,14 +122,30 @@ public sealed partial class FrameVR
             hand=new Vector3(.24f,-.24f,.36f);
             direction=Quaternion.Euler(3,12,0)*Vector3.forward;
             up=Vector3.up;
-            if(tick==100) turn=-1;
+            if(mode=="motion")
+            {
+                if(tick>=160 && tick<445) y=.8f;
+                if(tick==215 || tick==385) turn=1;
+                if(tick==300) turn=-1;
+                if(tick==175 || tick==330) buttons=Jump;
+            }
+            else if(tick==100) turn=-1;
             if(tick==85 || tick%40==0) buttons=Fire;
             if(tick%120==60)
                 Debug.Log("Benchmark "+scene+" "+tick+" "+LevelManagerScript.gameState
                     +" enemies="+LevelManagerScript.numEnemies+" position="+player.position+" yaw="+player.eulerAngles.y);
-            if(tick==510) Application.Quit();
+            if(tick==510)
+            {
+                if(mode=="motion" && scene=="plato") GameManagerScript.loadLevel("bombsquad");
+                else if(mode=="motion" && scene=="bombsquad")
+                {
+                    GameManagerScript.currentWorld="mountains";
+                    GameManagerScript.loadLevel("hetro");
+                }
+                else Application.Quit();
+            }
         }
-        if(age>1500) Application.Quit();
+        if(age>1900) Application.Quit();
     }
 
     static void TestInput()
@@ -129,7 +160,7 @@ public sealed partial class FrameVR
         buttons=0;
         x=y=turn=0;
         if(scene=="introscene" && tick==60) buttons=Select;
-        if(mode=="bench" || mode=="profile" || mode=="capture") { TimingInput(); return; }
+        if(mode=="bench" || mode=="profile" || mode=="capture" || mode=="motion") { TimingInput(); return; }
         if(mode=="pointer") { PointerInput(); return; }
         if(scene=="mainmenu")
         {

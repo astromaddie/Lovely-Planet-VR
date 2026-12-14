@@ -6,9 +6,21 @@ The GOG player is 32-bit Unity 4.5.3f3. I followed the OpenVR path from my Drunk
 
 The first input query or update calls `Poll`. I use Unity's frame number to share one OpenVR pose sample across scripts and both eyes. Recentre takes the position and horizontal heading of the next valid headset pose. The bridge uses seated space for the right hand too.
 
-At the end of the frame I draw twice with a separate camera. The original character controller is two units tall, so I used one unit per metre. Each eye gets its own eye-to-head transform and projection from SteamVR. Unity converts the depth range. I reverse the vertical texture bounds for D3D11.
+The original character controller is two units tall, so I used one unit per metre. Each eye gets its own eye-to-head transform and projection from SteamVR. Unity converts the depth range. I reverse the vertical texture bounds for D3D11.
 
 I use `-force-gfx-direct` so the render calls and submission run in order. I check the native texture pointers on each pair because Unity can replace them during startup. I pass the textures to OpenVR and call `PostPresentHandoff`. Unity still runs its own simulation and fixed updates.
+
+## Drawing Both Eyes Together
+
+Unity used to draw the world for the desktop before I drew it again for each eye. In the menu and levels I clear the desktop cameras' layer masks in LateUpdate. I restore them at the end of the frame and mirror a crop of the left eye to the window. That keeps Camera.main available to the game.
+
+I adapted the instanced renderer from my Drunken Robot Pornography mod. Unity loads some vertex shaders before the first script starts. My local d3d11.dll forwards device creation to Proton's copy and lets LPStereo save the bytecode on those shaders. I cache a second version on each shader the first time I need it.
+
+I put the camera halfway between the eyes. I widen its frustum enough to include both eyes at the near plane. Unity culls once for the world and once for the foreground. Each draw has two instances. The vertex shader uses the instance ID to apply the eye offset and projection. A clip distance keeps triangles from crossing the middle of the texture.
+
+The target is 3456 × 1728. I send SteamVR the left and right halves directly. I still use separate cameras for the intro and fly views. If I can't convert a draw, I render that pair again with separate cameras and stay on that path. I log the switch in lp-unity.log.
+
+I also batch the fixed scenery around the islands. I leave animated pieces alone. The grass used to look up Camera.main once per blade per update. Now I turn the blades together when the camera moves.
 
 ## What Goes Where
 
