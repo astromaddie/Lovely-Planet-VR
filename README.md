@@ -53,7 +53,7 @@ I leave my shortcut at 90 Hz. To try 120 Hz, close the game and run this on the 
 
 Point at the island name and press A or the right trigger when the blue dot shows up. I move the selection on the click so the islands stay put while you aim. Move the left stick to switch back to the game's cursor. Move your right hand to get the ray back.
 
-On the options board, click the left or right half of a setting to step it down or up. Click the middle of the resolution to apply it. You can point at Resume while paused.
+On the options board, click the left or right half of a setting to step it down or up. Click the middle of the resolution to apply it. Point at the “more options” arrow to go down to the music controls. You can point at Resume while paused.
 
 If SteamVR loses the right hand, I hide the gun and hold fire until tracking returns. Squeeze the trigger again to shoot.
 

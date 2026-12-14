@@ -67,7 +67,9 @@ PY
 
 For the scripted run I used `sh stage.sh "$GOG" "$OUT/smoke" --smoke`. This compiles [the test input](../tests/Smoke.cs) into a disposable copy. I used a fresh profile with `test.once` and `capture.once` beside the executable. Only use that build unattended. It presses buttons and exits on its own. In the current smoke build I also skip the UnityScript calls that write PlayerPrefs.
 
-For the pointer check I put `pointer` in `test.once` and touched `capture.once`. The second pair (`left.ppm` and `right.ppm`) shows options in this run. I used live head tracking and a simulated right hand. I enabled the first two City entries in memory. The ray landed at (15.323, 0, 0), matching City item 1, and the game loaded `shooting`. The options log showed `LPVR selected option 3 vsync`. Holding the stick for 13 updates turned 45°. I also saw pause change from true to false after the Resume hit. SteamVR accepted all 1,075 pairs.
+For the pointer check I put `pointer` in `test.once` and touched `capture.once`. The second pair (`left.ppm` and `right.ppm`) shows options in this run. I used live head tracking and a simulated right hand. I enabled the first two City entries in memory. The ray landed at (15.323, 0, 0), matching City item 1, and the game loaded `shooting`. The options log showed `LPVR selected option 3 vsync`.
+
+I clicked the lower arrow. The board moved to music and the value stayed the same. I clicked Credits and used the Back link to leave it. Holding the stick for 13 updates in the level turned 45°. I saw pause change from true to false after the Resume hit. SteamVR accepted all 1,195 pairs.
 
 ## Frame Checks on 2026-12-14
 
@@ -177,7 +179,7 @@ The 120 Hz `hetro` run includes a reset. It was back at the ready screen at upda
 
 With `capture` or `pointer` in test.once and capture.once present, the smoke build also renders a separate-camera reference for each capture. I compare each submitted eye with its `ref-` image from the same update. They share the pose and scene animation. I check for a peak at zero shift in both axes and look at the absolute difference in each colour channel.
 
-I compared eight 1728 × 1728 images, including the options board and Village 18. All eight peaked at zero shift. The largest mean absolute difference was 0.0056 on a 0 to 255 scale. At most 0.0061% of pixels differed by more than 20 in any channel.
+I compared twelve 1728 × 1728 images, including the options board and Village 18. All twelve peaked at zero shift. The largest mean absolute difference was 0.0056 on a 0 to 255 scale. At most 0.0061% of pixels differed by more than 20 in any channel.
 
 I used the same frustum correction as above and measured left minus right at a scale of 600. For the dots I used the top 16 rows of cyan pixels to keep most of the beam out of the measurement.
 
@@ -187,3 +189,5 @@ I used the same frustum correction as above and measured left minus right at a s
 | VSync dot | 18.58 | 18.58 | 0.19 |
 | Timer and level | 27.74 | 27.77 | −0.47 |
 | Star on the gun | 88.36 | 88.36 | 0.70 |
+
+I also launched the release build through Steam with capture.once and no scripted input. It went through the intro and captured both eyes in the menu. The last log entry before I stopped it showed 2,550 tracked pairs and zero submission failures. At pair 240 in the menu I counted 251 instanced draws and no missed draws.

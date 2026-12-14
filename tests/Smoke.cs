@@ -18,6 +18,7 @@ public sealed partial class FrameVR
         tracking=true;
     }
 
+    static string oldMusic;
     static void PointerInput()
     {
         if(scene=="introscene" && source)
@@ -29,14 +30,36 @@ public sealed partial class FrameVR
             if(tick==70) x=1;
             if(tick==85) x=-1;
             if(tick==200) buttons=Restart;
-            if(tick==385) buttons=Back;
-            if(tick==440) buttons=Fire;
+            if(tick==505) buttons=Back;
+            if(tick==560) buttons=Fire;
             if(m.OptionsMenu.gameObject.activeInHierarchy)
             {
                 foreach(var item in m.OptionsMenu.items)
                     if(item.name=="vsync") PointAt(item.position+BaseRotation()*BoardOffset);
                 if(tick==355 || tick==375) buttons=Select;
                 if(tick==345) CaptureScene(1);
+                if(tick==395)
+                {
+                    oldMusic=m.OptionsMenu.musicText.text;
+                    foreach(Transform t in m.OptionsMenu.transform)
+                        if(t.name=="downarrow" && t.localPosition.y<0)
+                            PointAt(t.position+BaseRotation()*BoardOffset);
+                    buttons=Fire;
+                }
+                if(tick==475)
+                {
+                    Debug.Log("Control page music unchanged="+(oldMusic==m.OptionsMenu.musicText.text));
+                    foreach(var t in m.OptionsMenu.items)
+                        if(t.name=="credits") PointAt(t.position+BaseRotation()*BoardOffset);
+                    buttons=Select;
+                }
+                if(tick==490)
+                {
+                    Debug.Log("Control credits="+m.CreditsChip.gameObject.activeInHierarchy);
+                    PointAt(LinkPosition(source.transform.position+BaseRotation()*head.position,
+                        Upright(BaseRotation()*head.rotation)));
+                    buttons=Fire;
+                }
             }
             else if(tick>90)
             {
@@ -46,9 +69,9 @@ public sealed partial class FrameVR
                     int index=0;
                     if(GameManagerScript.currentWorld=="city")
                     {
-                        if(tick==460) list.setActiveLength(2);
-                        if(tick>460) index=1;
-                        if(tick==605) buttons=Select;
+                        if(tick==580) list.setActiveLength(2);
+                        if(tick>580) index=1;
+                        if(tick==725) buttons=Select;
                     }
                     PointAt(list.getItemPosition(index));
                 }
@@ -83,7 +106,7 @@ public sealed partial class FrameVR
             }
             if(tick==410) Application.Quit();
         }
-        if(age>=1250) Application.Quit();
+        if(age>=1370) Application.Quit();
     }
 
     [DllImport(Lib, CallingConvention=C)] static extern void Benchmark(int stage,int scene,int update);

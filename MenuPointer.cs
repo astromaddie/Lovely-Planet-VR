@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class FrameVR
 {
-    enum Action { None, Island, Option, Options, Back, Resume, Look, Retry, Home, Advance, Scroll }
+    enum Action { None, Island, Option, Page, Options, Back, Resume, Look, Retry, Home, Advance, Scroll }
     static readonly Vector3 BoardOffset = new Vector3(0,.28f,1.4f);
     bool stickControl, pointing;
     Vector3 restHand, restDirection;
@@ -42,6 +42,38 @@ public sealed partial class FrameVR
         Target(LinkPosition(center,facing),facing,.26f,.085f,kind);
     }
 
+    Transform moreOptions, firstOptions;
+    int musicRow, resolutionRow;
+
+    void BoardLinks(OptionsMenuScript board, Vector3 offset)
+    {
+        // These two labels and the arrows below them aren't in items.
+        // Scroll to the first setting on the next sheet without changing it.
+        if(!moreOptions)
+        {
+            foreach(Transform t in board.transform)
+            {
+                if(t.name!="options" || !t.GetComponent<TextMesh>()) continue;
+                if(t.localPosition.y<0) moreOptions=t;
+                else firstOptions=t;
+            }
+            musicRow=resolutionRow=-1;
+            for(int i=0;i<board.items.Length;i++)
+            {
+                if(board.items[i].name=="music") musicRow=i;
+                if(board.items[i].name=="resolution") resolutionRow=i;
+            }
+        }
+        PageTarget(moreOptions,offset,musicRow);
+        PageTarget(firstOptions,offset,resolutionRow);
+    }
+
+    void PageTarget(Transform t, Vector3 offset, int index)
+    {
+        if(!t || index<0 || !t.gameObject.activeInHierarchy) return;
+        Target(t.position+offset-t.up*.08f,t.rotation,.23f,.17f,Action.Page,index);
+    }
+
     MenuScript Islands()
     {
         if(!menu || menu.menusHashtable==null || GameManagerScript.currentWorld==null) return null;
@@ -62,6 +94,7 @@ public sealed partial class FrameVR
         if(board.gameObject.activeInHierarchy)
         {
             Link("Back",Action.Back,center,facing);
+            BoardLinks(board,basis*BoardOffset);
             // The options are individually rotated pieces of text on several
             // sheets. Include exactly the translation applied in Render.
             for(int i=0;i<board.items.Length;i++)
@@ -162,7 +195,7 @@ public sealed partial class FrameVR
                     +" at "+list.getSelectedItemPosition().ToString("F3"));
                 pressed|=Select;
                 break;
-            case Action.Option:
+            case Action.Page: case Action.Option:
                 option=hit.index;
                 break;
             case Action.Scroll: nav=hit.index; break;
@@ -185,6 +218,11 @@ public sealed partial class FrameVR
             board.highlightChanged();
         }
         string name=board.items[next].name;
+        if(instance.action==Action.Page)
+        {
+            Debug.Log("LPVR scrolled to "+name);
+            return;
+        }
         int side=instance.hit.horizontal<0 ? -1 : 1;
         switch(name)
         {
