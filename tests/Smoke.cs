@@ -171,6 +171,61 @@ public sealed partial class FrameVR
         if(age>1900) Application.Quit();
     }
 
+    static void SweepInput()
+    {
+        if(scene=="mainmenu" && tick==80)
+        {
+            GameManagerScript.currentWorld="city";
+            GameManagerScript.loadLevel("jumping");
+        }
+        if(age>650) Application.Quit();
+        if(!level) return;
+        tracking=true;
+        var yaw=Quaternion.Euler(0,head.rotation.eulerAngles.y,0);
+        float a=(tick-100)*Mathf.PI/120;
+        hand=head.position+yaw*new Vector3(.69f*Mathf.Cos(a),-.24f-.16f*Mathf.Sin(a),
+                                            .46f+.13f*Mathf.Cos(2*a));
+        var q=yaw*Quaternion.Euler(20*Mathf.Sin(a),45*Mathf.Cos(a),95*Mathf.Sin(2*a));
+        direction=q*Vector3.forward;
+        up=q*Vector3.up;
+        if(tick==160) turn=1;
+        if(tick==280) buttons=Center;
+        if(tick==341) Application.Quit();
+    }
+
+    // Read back the actual cap centres and one rim vertex in body space.
+    // This catches a stale pose, a detached hand or a roll at vertical.
+    readonly Vector3[] lastRim=new Vector3[2];
+    readonly float[] lastLength=new float[2];
+    int sweepFrames;
+    void CheckSweep(Vector3 center,Quaternion basis)
+    {
+        if(tick<100 || tick>340) return;
+        var model=gun.transform.Find("sunshineGun/arms");
+        var hands=gun.transform.Find("sunshineGun/hands");
+        var v=model.GetComponent<MeshFilter>().sharedMesh.vertices;
+        var inv=Quaternion.Inverse(basis*Quaternion.Euler(0,head.rotation.eulerAngles.y,0));
+        for(int side=0;side<2;side++)
+        {
+            int k=side==0 ? -193 : 0;
+            var a=model.TransformPoint(v[350+k]);
+            var b=model.TransformPoint(v[337+k]);
+            var rim=inv*(model.TransformPoint(v[354+k])-a);
+            var shoulder=new Vector3(side==0 ? -.21f : .21f,-.24f,-.06f);
+            var grip=side==0 ? new Vector3(-.139f,-.728f,-.062f) : new Vector3(.13f,-.061f,-.095f);
+            float length=(b-a).magnitude;
+            if(!((inv*(a-center)-shoulder).magnitude<.00005f &&
+                 (hands.TransformPoint(grip)-b).magnitude<.00005f &&
+                 Mathf.Abs(rim.magnitude-.015887f)<.00005f &&
+                 (tick==100 || (Vector3.Angle(lastRim[side],rim)<5 &&
+                                Mathf.Abs(length-lastLength[side])<.02f))))
+                Debug.LogError("Arm sweep failed at "+tick+" side "+side);
+            lastLength[side]=length;
+            lastRim[side]=rim;
+        }
+        if(++sweepFrames==241) Debug.Log("Arm sweep finished at "+tick);
+    }
+
     static void TestInput()
     {
         if(age++==0 && File.Exists("test.once"))
@@ -186,6 +241,7 @@ public sealed partial class FrameVR
         // scripted click. Only use the hand where the script places it.
         tracking=false;
         if(scene=="introscene" && tick==60) buttons=Select;
+        if(mode=="sweep") { SweepInput(); return; }
         if(mode=="bench" || mode=="profile" || mode=="capture" || mode=="motion") { TimingInput(); return; }
         if(mode=="pointer") { PointerInput(); return; }
         if(scene=="mainmenu")

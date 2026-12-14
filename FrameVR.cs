@@ -126,6 +126,8 @@ public sealed partial class FrameVR : MonoBehaviour
         player=null;
         body=null;
         gun=null;
+        if(arms!=null) Destroy(arms.mesh);
+        arms=null;
         launches.Clear();
         level=false;
         scene=Application.loadedLevelName;
@@ -525,7 +527,11 @@ public sealed partial class FrameVR : MonoBehaviour
                 if(!gun) gun=LevelManagerScript.gun;
                 if(gun)
                 {
-                    if(tracking) SetGun(gun,anchor,basis);
+                    if(tracking)
+                    {
+                        SetGun(gun,anchor,basis);
+                        DrawArms(center,basis);
+                    }
                     else gun.transform.localScale=Vector3.zero;
                 }
             }
