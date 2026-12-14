@@ -37,6 +37,7 @@ public sealed partial class FrameVR : MonoBehaviour
     static readonly Matrix4x4[] projections = new Matrix4x4[2];
     static Camera source;
     static Transform player;
+    static CharacterController body;
     static Gun gun;
     static string scene;
     readonly RenderTexture[] targets = new RenderTexture[2];
@@ -121,6 +122,7 @@ public sealed partial class FrameVR : MonoBehaviour
         heading=0;
         source=null;
         player=null;
+        body=null;
         gun=null;
         level=false;
         scene=Application.loadedLevelName;
@@ -150,6 +152,7 @@ public sealed partial class FrameVR : MonoBehaviour
             scene=Application.loadedLevelName;
             player=source ? source.transform.parent : null;
             level=player && player.GetComponent<FPSInputController>();
+            body=level ? player.GetComponent<CharacterController>() : null;
             gun=level ? LevelManagerScript.gun : null;
             Debug.Log("LPVR scene "+scene+" level="+level+" camera="+source+" player="+player);
         }
@@ -229,7 +232,7 @@ public sealed partial class FrameVR : MonoBehaviour
         return BaseRotation()*yaw*Vector3.ClampMagnitude(new Vector3(x,0,y),1);
     }
 
-    public static float Reach() { return 2.25f*GunScale; }
+    public static float Reach() { return GunClearance.FlatReach*GunScale; }
     static Vector3 origin;
     public static bool Aim(Gun item)
     {
@@ -243,8 +246,11 @@ public sealed partial class FrameVR : MonoBehaviour
     {
         Transform t=item.transform;
         t.localScale=Vector3.one*GunScale;
-        t.position=anchor+basis*hand;
         t.rotation=basis*Quaternion.LookRotation(direction,up);
+        Vector3 grip=anchor+basis*hand, aim=t.forward;
+        Bounds capsule=body.bounds;
+        float depth=Vector3.Dot(grip-capsule.center,aim)+Reach();
+        t.position=grip+aim*GunClearance.Push(depth,aim.y,capsule.extents.x,capsule.extents.y);
         origin=t.position;
     }
 
@@ -254,7 +260,7 @@ public sealed partial class FrameVR : MonoBehaviour
         if(loggedShot) return;
         loggedShot=true;
         Quaternion basis=BaseRotation();
-        Debug.Log("LPVR shot hand="+origin.ToString("F4")+" aim="+(basis*direction).ToString("F4")
+        Debug.Log("LPVR shot gun="+origin.ToString("F4")+" aim="+(basis*direction).ToString("F4")
             +" head="+(basis*head.rotation*Vector3.forward).ToString("F4")
             +" spawn="+bullet.transform.position.ToString("F4")+" velocity="+bullet.rigidbody.velocity.ToString("F4"));
     }

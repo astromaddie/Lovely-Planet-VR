@@ -1,5 +1,33 @@
 using System;
 
+internal static class GunClearance
+{
+    public const float FlatReach = 2.25f;
+    // The player shot's box is 2.82 deep at scale .1. The flat gap is
+    // 1.709 along the shot axis. Allow another 2 mm for the rounded cap
+    // at camera height and for rounding when Unity sets the transform.
+    const float ShotHalfDepth = 2.82f * .1f / 2;
+    const float Gap = FlatReach - .4f - ShotHalfDepth + .002f;
+
+    // Round the corner above the larger value. Blending below it would
+    // let the tip dip inside the limit as the hand crosses it.
+    static float SmoothMax(float a, float b)
+    {
+        const float width = .04f;
+        float overlap = Math.Max(0, width - Math.Abs(a - b));
+        return Math.Max(a, b) + overlap * overlap / (4 * width);
+    }
+
+    // Project both capsule ends onto the shot axis. The whole box is
+    // clear once its back face passes the farther end by radius + gap.
+    public static float Push(float tipDepth, float aimY, float radius, float halfHeight)
+    {
+        float end = (halfHeight - radius) * aimY;
+        float limit = SmoothMax(end, -end) + radius + Gap + ShotHalfDepth;
+        return SmoothMax(tipDepth, limit) - tipDepth;
+    }
+}
+
 internal struct SnapTurn
 {
     bool held;

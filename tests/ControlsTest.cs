@@ -7,8 +7,44 @@ class ControlsTest
         if (actual != expected) throw new Exception("Expected " + expected + ", got " + actual);
     }
 
+    static void CheckClearance()
+    {
+        const float reach = GunClearance.FlatReach * .18f;
+        // Sweep out and back across the limit at each pitch. Check the
+        // rear face against the actual capsule, including straight down.
+        for (int pitch = -90; pitch <= 90; pitch++)
+        {
+            float y = (float)Math.Sin(pitch * Math.PI / 180);
+            float surface = .4f + .6f * Math.Abs(y);
+            float close = reach - .14f;
+            float clamped = close + GunClearance.Push(close, y, .4f, 1);
+            if (!(clamped >= surface + 1.85f && clamped <= surface + 1.87f))
+                throw new Exception("Wrong limit for a hand inside the capsule");
+            float previous = 0, step = 0;
+            for (int i = -100; i <= 100; i++)
+            {
+                float hand = surface + 1.85f - reach + (.25f - .005f * Math.Abs(i));
+                float tip = hand + reach;
+                float push = GunClearance.Push(tip, y, .4f, 1);
+                float depth = tip + push;
+                float delta = depth - previous;
+                if (!(push >= 0 && depth - .141f - surface >= 1.709f))
+                    throw new Exception("Shot too close at pitch " + pitch);
+                if (i == 0 && push != 0) throw new Exception("Distant hand moved");
+                if (i > -100 && (Math.Abs(delta) > .00501f || delta * i > 0))
+                    throw new Exception("Gun jumped or reversed");
+                if (i > -99 && i != 1 && Math.Abs(delta - step) > .00033f)
+                    throw new Exception("Abrupt speed change at the limit");
+                previous = depth;
+                step = delta;
+            }
+        }
+        Console.WriteLine("Gun clearance passed (181 pitches, 5 mm steps out and back)");
+    }
+
     static void Main()
     {
+        CheckClearance();
         var snap = new SnapTurn();
         Expect(snap.Step(1, false), 0);
         Expect(snap.Step(.65f, true), 0);
