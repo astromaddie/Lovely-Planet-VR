@@ -76,6 +76,26 @@ class Patch
             var target = i.Operand as MethodReference;
             if (target != null && target.Name == "GetButtonUp") i.Operand = Hook("Intro");
         }
+        // The board owns its private selection. Change it before the game
+        // reads the trigger or a horizontal step in this update.
+        var options = Method("OptionsMenuScript", "Update");
+        var board = options.Body.GetILProcessor();
+        var begin = options.Body.Instructions[0];
+        var selected = options.DeclaringType.Fields.Single(f => f.Name == "selected");
+        board.InsertBefore(begin, board.Create(OpCodes.Ldarg_0));
+        board.InsertBefore(begin, board.Create(OpCodes.Ldarg_0));
+        board.InsertBefore(begin, board.Create(OpCodes.Ldflda, selected));
+        board.InsertBefore(begin, board.Create(OpCodes.Call, Hook("OptionInput")));
+        foreach (string key in new[] {"Left", "Right", "Up", "Down"})
+        {
+            var owner = key == "Up" || key == "Down" ? "MainMenuScript" : "OptionsMenuScript";
+            foreach (var i in Method(owner, "Update").Body.Instructions)
+            {
+                var target = i.Operand as MethodReference;
+                if (target != null && target.DeclaringType.Name == "InputScript"
+                    && target.Name == "Get" + key + "Key") i.Operand = Hook("Hold" + key);
+            }
+        }
         var look = Method("MouseLook", "Update");
         look.Body = new MethodBody(look);
         look.Body.GetILProcessor().Emit(OpCodes.Ret);
@@ -102,6 +122,24 @@ class Patch
         var load = shot.Create(OpCodes.Ldloc_0);
         shot.InsertAfter(velocity, load);
         shot.InsertAfter(load, shot.Create(OpCodes.Call, Hook("Shot")));
+        // Scripted runs mustn't write progress or settings to the player's profile.
+        if (vr.Methods.Any(m => m.Name == "TestInput"))
+        {
+            foreach (var method in game.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+            {
+                var body = method.Body.GetILProcessor();
+                foreach (var i in method.Body.Instructions.ToArray())
+                {
+                    var call = i.Operand as MethodReference;
+                    if (call == null || call.DeclaringType.FullName != "UnityEngine.PlayerPrefs"
+                        || !call.Name.StartsWith("Set")) continue;
+                    if (call.Parameters.Count != 2) throw new System.InvalidOperationException(call.FullName);
+                    i.OpCode = OpCodes.Pop;
+                    i.Operand = null;
+                    body.InsertAfter(i, body.Create(OpCodes.Pop));
+                }
+            }
+        }
         game.Write(args[2]);
     }
 }

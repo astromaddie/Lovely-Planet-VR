@@ -109,6 +109,8 @@ public sealed partial class FrameVR : MonoBehaviour
         gun=null;
         level=false;
         scene=Application.loadedLevelName;
+        menu=null;
+        stickControl=false;
         if(scene=="mainmenu") menu=FindObjectOfType(typeof(MainMenuScript)) as MainMenuScript;
     }
 
@@ -158,11 +160,12 @@ public sealed partial class FrameVR : MonoBehaviour
         heading+=snap.Step(turn,level && !paused);
         nav=0;
         if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(y))<.3f) navReady=true;
-        if (!level && navReady && Mathf.Max(Mathf.Abs(x),Mathf.Abs(y))>.55f)
+        if ((!level || paused) && navReady && Mathf.Max(Mathf.Abs(x),Mathf.Abs(y))>.55f)
         {
             nav=Mathf.Abs(y)>Mathf.Abs(x) ? (y>0 ? 2 : -2) : (x>0 ? 1 : -1);
             navReady=false;
         }
+        instance.Point();
         if(tick==12) Debug.Log("LPVR "+scene+" HMD "+head.position+" "+head.rotation.eulerAngles+" hand="+tracking);
     }
 
@@ -286,7 +289,7 @@ public sealed partial class FrameVR : MonoBehaviour
         Quaternion basis=BaseRotation(), saved=tr.rotation;
         Vector3 center=anchor+basis*head.position;
         Quaternion gaze=basis*head.rotation;
-        Quaternion facing=Quaternion.LookRotation(gaze*Vector3.forward,Vector3.up);
+        Quaternion facing=Upright(gaze);
         Transform options=null;
         Vector3 oldPosition=Vector3.zero;
         view.CopyFrom(source);
@@ -316,12 +319,14 @@ public sealed partial class FrameVR : MonoBehaviour
                 // The flat camera is almost touching the options board.
                 options=menu.OptionsMenu.transform;
                 oldPosition=options.position;
-                options.position+=basis*new Vector3(0,.28f,1.4f);
+                options.position+=basis*BoardOffset;
             }
+            DrawPointer(center,facing);
             DrawEyes(anchor,basis);
         }
         finally
         {
+            if(beam) beam.gameObject.SetActive(false);
             if(options) options.position=oldPosition;
             view.targetTexture=null;
             RenderTexture.active=null;
@@ -351,7 +356,7 @@ public sealed partial class FrameVR : MonoBehaviour
             view.clearFlags=source.clearFlags;
             view.cullingMask=mask;
             view.Render();
-            if(level || scene=="mainmenu")
+            if(level || scene=="mainmenu" || pointing)
             {
                 view.clearFlags=CameraClearFlags.Depth;
                 view.cullingMask=Front;

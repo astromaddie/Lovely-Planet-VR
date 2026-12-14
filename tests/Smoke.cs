@@ -7,11 +7,89 @@ public sealed partial class FrameVR
 {
     static bool testing;
     static int age;
+    static string mode;
+
+    static void PointAt(Vector3 target)
+    {
+        hand=new Vector3(.29f,-.33f,.28f);
+        direction=(Quaternion.Inverse(BaseRotation())*(target-source.transform.position)-hand).normalized;
+        up=Vector3.up;
+        tracking=true;
+    }
+
+    static void PointerInput()
+    {
+        if(scene=="introscene" && source)
+            PointAt(source.transform.position+BaseRotation()*head.rotation*Vector3.forward*2);
+        if(scene=="mainmenu" && instance.menu)
+        {
+            var m=instance.menu;
+            if(tick==30) m.switchToMenu("world",0);
+            if(tick==70) x=1;
+            if(tick==85) x=-1;
+            if(tick==200) buttons=Restart;
+            if(tick==385) buttons=Back;
+            if(tick==440) buttons=Fire;
+            if(m.OptionsMenu.gameObject.activeInHierarchy)
+            {
+                foreach(var item in m.OptionsMenu.items)
+                    if(item.name=="vsync") PointAt(item.position+BaseRotation()*BoardOffset);
+                if(tick==355 || tick==375) buttons=Select;
+                if(tick==345) CaptureScene(1);
+            }
+            else if(tick>90)
+            {
+                var list=instance.Islands();
+                if(list)
+                {
+                    int index=0;
+                    if(GameManagerScript.currentWorld=="city")
+                    {
+                        if(tick==460) list.setActiveLength(2);
+                        if(tick>460) index=1;
+                        if(tick==605) buttons=Select;
+                    }
+                    PointAt(list.getItemPosition(index));
+                }
+            }
+        }
+        if(level)
+        {
+            if(tick==30 || tick==80)
+            {
+                var t=source.transform.Find("Frontend/ReadyControls/start");
+                if(t) PointAt(source.transform.position+BaseRotation()*head.position+
+                    Upright(BaseRotation()*head.rotation)*source.transform.InverseTransformPoint(t.position));
+                buttons=Fire;
+            }
+            if(tick>=100 && tick<113) turn=1;
+            if(tick==135) buttons=Menu;
+            if(tick>135 && tick<180)
+            {
+                var basis=BaseRotation();
+                var center=source.transform.position+basis*head.position;
+                PointAt(LinkPosition(center,Upright(basis*head.rotation)));
+                if(tick==170) buttons=Fire;
+            }
+            if(tick==120 || tick==150 || tick==190)
+                Debug.Log("Control "+tick+" "+LevelManagerScript.gameState+" yaw="+heading+" pause="+paused);
+            if(tick==200) LevelManagerScript.exitReached();
+            if(tick==325 || tick==370)
+            {
+                PointAt(source.transform.position+BaseRotation()*head.position+
+                    Upright(BaseRotation()*head.rotation)*Vector3.forward*2);
+                buttons=Select;
+            }
+            if(tick==410) Application.Quit();
+        }
+        if(age>=1250) Application.Quit();
+    }
 
     static void TestInput()
     {
         if(age++==0 && File.Exists("test.once"))
         {
+            mode=File.ReadAllText("test.once").Trim();
             File.Delete("test.once");
             testing=true;
         }
@@ -19,6 +97,7 @@ public sealed partial class FrameVR
         buttons=0;
         x=y=turn=0;
         if(scene=="introscene" && tick==60) buttons=Select;
+        if(mode=="pointer") { PointerInput(); return; }
         if(scene=="mainmenu")
         {
             if(tick==85) x=1;

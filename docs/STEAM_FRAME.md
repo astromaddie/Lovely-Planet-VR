@@ -61,7 +61,9 @@ for name in ("menu-left", "menu-right", "left", "right"):
 PY
 ```
 
-For the scripted run I used `sh stage.sh "$GOG" "$OUT/smoke" --smoke`. This compiles [the test input](../tests/Smoke.cs) into a disposable copy. I used a fresh profile with `test.once` and `capture.once` beside the executable. Only use that build unattended. It presses buttons and exits on its own. I compared both copies with `diff -qr`. Only `FrameVR.dll` differed.
+For the scripted run I used `sh stage.sh "$GOG" "$OUT/smoke" --smoke`. This compiles [the test input](../tests/Smoke.cs) into a disposable copy. I used a fresh profile with `test.once` and `capture.once` beside the executable. Only use that build unattended. It presses buttons and exits on its own. In the current smoke build I also skip the UnityScript calls that write PlayerPrefs.
+
+For the pointer check I put `pointer` in `test.once` and touched `capture.once`. The second pair (`left.ppm` and `right.ppm`) shows options in this run. I used live head tracking and a simulated right hand. I enabled the first two City entries in memory. The ray landed at (15.323, 0, 0), matching City item 1, and the game loaded `shooting`. The options log showed `LPVR selected option 3 vsync`. Holding the stick for 13 updates turned 45°. I also saw pause change from true to false after the Resume hit. SteamVR accepted all 1,075 pairs.
 
 ## Frame Checks on 2026-12-14
 

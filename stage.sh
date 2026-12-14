@@ -25,7 +25,7 @@ fi
 mcs -noconfig -nostdlib -target:library -r:"$d/mscorlib.dll" -r:"$d/System.dll" \
     -r:"$d/UnityEngine.dll" -r:"$d/Assembly-UnityScript.dll" \
     -r:"$d/Boo.Lang.dll" -r:"$d/UnityScript.Lang.dll" \
-    -out:"$work/FrameVR.dll" "$src/FrameVR.cs" "$src/Controls.cs" "$@"
+    -out:"$work/FrameVR.dll" "$src/FrameVR.cs" "$src/Controls.cs" "$src/MenuPointer.cs" "$@"
 mono "$work/Patch.exe" "$d/Assembly-UnityScript.dll" "$work/FrameVR.dll" "$work/patched.dll"
 mkdir "$dest"
 cp -R "$game/LovelyPlanet_Data" "$dest/"

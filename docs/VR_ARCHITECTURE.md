@@ -23,6 +23,14 @@ I use `-force-gfx-direct` so the render calls and submission run in order. I che
 
 ## Input
 
-I replace the game's button queries and feed the left stick to the original motor where it takes the movement vector. Headset yaw and snap turn set the direction. The stick has to come back through neutral before another turn. Pausing stops game time and audio. I skip the motor while time is stopped because it divides displacement by the frame interval.
+I replace the game's button queries and feed the left stick to the original motor where it takes the movement vector. Headset yaw and snap turn set the direction. Each flick turns 45°. The stick has to come back through neutral before another turn. Pausing stops game time and audio. I skip the motor while time is stopped because it divides displacement by the frame interval.
 
 `Gun.pullTrigger` reads its transform once for the spawn and again for the velocity. I set the transform before the first read. The game still picks a pooled bullet and assigns its velocity. I log the first shot after that assignment. The [device results](STEAM_FRAME.md#frame-checks-on-2026-12-14) include the distance and direction checks.
+
+## Menu Pointing
+
+I kept the aim pose and stick handoff from my AaAaAA mod. Here the menu lives in the scene. I test the ray against each active island label in the current menu and against the individual rotated rows on the options board. The hit test includes the same offset I use to draw the board. The nearest hit wins.
+
+Hovering only lights the dot. Moving the selection would scroll the camera or the board under your hand. On a click I call the game's cursorMoveBy before it reads the trigger. For options I pass the selected index by reference at the start of Update so the game handles its own toggles and exit confirmation.
+
+I test the ready and result prompts relative to the camera's centre pose. The card itself advances. Pause is part of the mod, so I added a Resume target. The beam and disc use the same world coordinates in both eyes. I hide them during play.

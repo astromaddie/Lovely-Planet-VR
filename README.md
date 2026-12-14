@@ -32,7 +32,7 @@ Launch the shortcut from Steam. Press A or the right trigger to skip the intro. 
 
 | Frame control | Menu | In a level |
 | --- | --- | --- |
-| Right controller | | Aim |
+| Right controller | Point | Aim |
 | Right trigger | Select | Fire once per press or advance the scorecard |
 | Left stick | Change selection | Move relative to where you're looking |
 | Right stick | | Turn 45° left or right |
@@ -42,6 +42,10 @@ Launch the shortcut from Steam. Press A or the right trigger to skip the intro. 
 | Left bumper | Recentre | Recentre |
 | X | Options | Restart, or look ahead at the ready screen |
 | View | Back | Return to the menu. Press twice during a run |
+
+Point at the island name and press A or the right trigger when the blue dot shows up. I move the selection on the click so the islands stay put while you aim. Move the left stick to switch back to the game's cursor. Move your right hand to get the ray back.
+
+On the options board, click the left or right half of a setting to step it down or up. Click the middle of the resolution to apply it. You can point at Resume while paused.
 
 If SteamVR loses the right hand, I hide the gun and hold fire until tracking returns. Squeeze the trigger again to shoot.
 
