@@ -1,0 +1,5 @@
+game/
+build/
+out/
+*.ppm
+*.log
